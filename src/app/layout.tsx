@@ -1,0 +1,30 @@
+import type { Metadata } from "next";
+import { Inter } from "next/font/google";
+import "./globals.css";
+
+const inter = Inter({
+  variable: "--font-sans",
+  subsets: ["latin"],
+});
+
+export const metadata: Metadata = {
+  title: "UKS Management System",
+  description: "Aplikasi manajemen Unit Kesehatan Sekolah",
+};
+
+import { Toaster } from "sonner";
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="id">
+      <body className={`${inter.variable} font-sans antialiased bg-slate-50 text-slate-900`}>
+        {children}
+        <Toaster position="top-right" richColors />
+      </body>
+    </html>
+  );
+}
