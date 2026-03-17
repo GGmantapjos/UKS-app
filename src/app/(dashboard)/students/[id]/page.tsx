@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { format } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
 import Link from 'next/link';
-import { ArrowLeft, User, FileText, Phone, Activity, Pill } from 'lucide-react';
+import { ArrowLeft, User, FileText, Phone, Activity, Pill, Edit } from 'lucide-react';
 import PrintButton from './PrintButton';
 
 export default async function StudentDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -61,7 +61,16 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
           </Link>
           <h2 className="text-2xl font-bold text-slate-800">Kartu Kesehatan Digital</h2>
         </div>
-        <PrintButton />
+        <div className="flex items-center gap-3">
+          <Link 
+            href={`/students/${studentId}/edit`}
+            className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 font-medium rounded-lg shadow-sm hover:bg-slate-50 transition"
+          >
+            <Edit size={18} className="text-blue-600" />
+            <span>Edit Profil</span>
+          </Link>
+          <PrintButton />
+        </div>
       </div>
 
       <div className="hidden print:block mb-8 text-center border-b-2 border-slate-800 pb-4">
@@ -100,11 +109,19 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
                   <p className="font-medium text-slate-800">{student.gender === 'L' ? 'Laki-laki' : 'Perempuan'}</p>
                 </div>
               </div>
-              <div>
-                <p className="text-sm text-slate-500 mb-1 flex items-center gap-2">
-                  <Phone size={14} /> Kontak Darurat
-                </p>
-                <p className="font-medium text-slate-800">{student.emergency_contact || '-'}</p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <p className="text-sm text-slate-500 mb-1 flex items-center gap-2">
+                    <Phone size={14} className="text-blue-500" /> No HP Orang Tua
+                  </p>
+                  <p className="font-medium text-slate-800">{student.parent_phone || '-'}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-slate-500 mb-1">
+                    Kontak Darurat Lainnya
+                  </p>
+                  <p className="font-medium text-slate-800">{student.emergency_contact || '-'}</p>
+                </div>
               </div>
             </div>
           </div>

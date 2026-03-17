@@ -118,14 +118,27 @@ export function StudentFormClient() {
 
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-1 flex items-center gap-2">
-            <Phone size={16} className="text-emerald-500" />
-            Kontak Darurat *
+            <Phone size={16} className="text-blue-500" />
+            No HP Orang Tua (WA) *
+          </label>
+          <input 
+            type="text" 
+            name="parent_phone" 
+            required
+            placeholder="Contoh: 081234567890"
+            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1 flex items-center gap-2">
+            <AlertCircle size={16} className="text-emerald-500" />
+            Kontak Darurat Alternatif
           </label>
           <input 
             type="text" 
             name="emergency_contact" 
-            required
-            placeholder="Nama & Nomor HP Orang Tua/Wali"
+            placeholder="Nama & Nomor HP Alternatif"
             className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>

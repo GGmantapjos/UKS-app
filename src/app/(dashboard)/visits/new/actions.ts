@@ -76,11 +76,13 @@ export async function createVisit(prevState: any, formData: FormData) {
   if (status === 'referred') {
     const { data: student } = await supabase
       .from('students')
-      .select('name, class, emergency_contact')
+      .select('name, class, emergency_contact, parent_phone')
       .eq('id', student_id)
       .single();
 
-    if (student?.emergency_contact) {
+    const targetPhone = student?.parent_phone || student?.emergency_contact;
+
+    if (targetPhone) {
       const message = [
         `🏥 *PEMBERITAHUAN UKS - ${new Date().toLocaleDateString('id-ID')}*`,
         '',
@@ -98,7 +100,7 @@ export async function createVisit(prevState: any, formData: FormData) {
         `Terima kasih, Tim UKS Sekolah`,
       ].filter(Boolean).join('\n');
 
-      const cleanPhone = student.emergency_contact.replace(/[^0-9]/g, '');
+      const cleanPhone = targetPhone.replace(/[^0-9]/g, '');
       const waPhone = cleanPhone.startsWith('0') ? '62' + cleanPhone.slice(1) : cleanPhone;
       const waLink = `https://wa.me/${waPhone}?text=${encodeURIComponent(message)}`;
 

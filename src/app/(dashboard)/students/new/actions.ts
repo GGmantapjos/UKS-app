@@ -15,6 +15,7 @@ export async function createStudent(prevState: any, formData: FormData) {
   const blood_type = formData.get('blood_type') as string;
   const allergies = formData.get('allergies') as string;
   const medical_history = formData.get('medical_history') as string;
+  const parent_phone = formData.get('parent_phone') as string;
   const emergency_contact = formData.get('emergency_contact') as string;
   const notes = formData.get('notes') as string;
 
@@ -29,6 +30,7 @@ export async function createStudent(prevState: any, formData: FormData) {
       blood_type: blood_type || null,
       allergies: allergies || null,
       medical_history: medical_history || null,
+      parent_phone: parent_phone || null,
       emergency_contact: emergency_contact || null,
       notes: notes || null
     });
