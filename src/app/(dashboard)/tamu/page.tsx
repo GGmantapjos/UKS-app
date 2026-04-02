@@ -1,7 +1,7 @@
 import { getUserProfile } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
-import { format, startOfDay, endOfDay } from 'date-fns';
+import { formatWIB as format, startOfDayWIB as startOfDay, endOfDayWIB as endOfDay } from '@/lib/wib';
 import { id as localeId } from 'date-fns/locale';
 import { Eye, Activity, Users, Clock } from 'lucide-react';
 

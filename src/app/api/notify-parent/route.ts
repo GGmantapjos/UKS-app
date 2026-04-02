@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { formatWIB } from '@/lib/wib';
 
 export async function POST(request: Request) {
   try {
@@ -11,7 +12,7 @@ export async function POST(request: Request) {
 
     // Build the notification message
     const message = [
-      `🏥 *PEMBERITAHUAN UKS - ${new Date().toLocaleDateString('id-ID')}*`,
+      `🏥 *PEMBERITAHUAN UKS - ${formatWIB(new Date(), 'dd/MM/yyyy')}*`,
       '',
       `Yth. Orang Tua/Wali dari *${studentName}* (Kelas ${studentClass}),`,
       '',

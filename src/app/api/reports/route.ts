@@ -1,16 +1,16 @@
 import { createClient } from '@/lib/supabase/server';
 import { NextResponse } from 'next/server';
+import { nowWIB, getMonthBoundsWIB } from '@/lib/wib';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const month = parseInt(searchParams.get('month') || String(new Date().getMonth() + 1));
-  const year = parseInt(searchParams.get('year') || String(new Date().getFullYear()));
+  const month = parseInt(searchParams.get('month') || String(nowWIB().getMonth() + 1));
+  const year = parseInt(searchParams.get('year') || String(nowWIB().getFullYear()));
 
   const supabase = await createClient();
 
-  // Calculate date range for the given month
-  const startDate = new Date(year, month - 1, 1).toISOString();
-  const endDate = new Date(year, month, 0, 23, 59, 59).toISOString();
+  // Calculate date range for the given month using WIB bounds
+  const { startDate, endDate } = getMonthBoundsWIB(year, month);
 
   // Fetch visits for the month
   const { data: visits, error } = await supabase

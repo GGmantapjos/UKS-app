@@ -4,6 +4,7 @@
   "env": {
     "NEXT_PUBLIC_SUPABASE_URL": "https://rwrhhauqkrshshyaflad.supabase.co",
     "NEXT_PUBLIC_SUPABASE_ANON_KEY": "[REDACTED_SUPABASE_ANON_KEY]",
-    "SUPABASE_SERVICE_ROLE_KEY": "[REDACTED_SUPABASE_SERVICE_ROLE_KEY]"
+    "SUPABASE_SERVICE_ROLE_KEY": "[REDACTED_SUPABASE_SERVICE_ROLE_KEY]",
+    "GOOGLE_SCRIPT_URL": "https://script.google.com/macros/s/AKfycbxF-lFUEXL496QlImpHEVd3llaj_gI533pFH34ap_kq1jpD5zA-alPt47FMwzAeTLSF/exec"
   }
 }

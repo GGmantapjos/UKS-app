@@ -5,6 +5,8 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getUserProfile } from '@/lib/auth';
 
+import { formatWIB } from '@/lib/wib';
+
 export async function createVisit(prevState: any, formData: FormData) {
   const supabase = await createClient();
   const profile = await getUserProfile();
@@ -84,7 +86,7 @@ export async function createVisit(prevState: any, formData: FormData) {
 
     if (targetPhone) {
       const message = [
-        `🏥 *PEMBERITAHUAN UKS - ${new Date().toLocaleDateString('id-ID')}*`,
+        `🏥 *PEMBERITAHUAN UKS - ${formatWIB(new Date(), 'dd/MM/yyyy')}*`,
         '',
         `Yth. Orang Tua/Wali dari *${student.name}* (Kelas ${student.class}),`,
         '',

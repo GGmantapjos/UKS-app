@@ -1,10 +1,10 @@
 import { getUserProfile } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
-import { format } from 'date-fns';
+import { formatWIB as format } from '@/lib/wib';
 import { id as localeId } from 'date-fns/locale';
 import Link from 'next/link';
-import { User, Activity, FileText, Pill, PlusCircle, Heart } from 'lucide-react';
+import { User, Activity, FileText, Pill, Heart } from 'lucide-react';
 
 export default async function SiswaPortal() {
   const profile = await getUserProfile();
@@ -70,13 +70,6 @@ export default async function SiswaPortal() {
           </h2>
           <p className="text-slate-500 mt-1">Selamat datang, {profile.full_name}</p>
         </div>
-        <Link
-          href="/siswa/lapor"
-          className="bg-rose-600 hover:bg-rose-700 text-white px-5 py-2.5 rounded-lg flex items-center gap-2 transition font-medium shadow-sm"
-        >
-          <PlusCircle size={18} />
-          Lapor Keluhan
-        </Link>
       </div>
 
       {!studentData ? (

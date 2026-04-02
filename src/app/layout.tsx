@@ -13,6 +13,7 @@ export const metadata: Metadata = {
 };
 
 import { Toaster } from "sonner";
+import TopLoader from "@/components/TopLoader";
 
 export default function RootLayout({
   children,
@@ -22,6 +23,7 @@ export default function RootLayout({
   return (
     <html lang="id">
       <body className={`${inter.variable} font-sans antialiased bg-slate-50 text-slate-900`}>
+        <TopLoader />
         {children}
         <Toaster position="top-right" richColors />
       </body>

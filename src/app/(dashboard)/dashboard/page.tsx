@@ -2,8 +2,8 @@ import { getUserProfile } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { VisitsChart } from '@/components/dashboard/VisitsChart';
-import { format, subDays, startOfDay, endOfDay } from 'date-fns';
 import { id } from 'date-fns/locale';
+import { formatWIB as format, subDaysWIB as subDays, startOfDayWIB as startOfDay, endOfDayWIB as endOfDay } from '@/lib/wib';
 import { Activity, Users, AlertTriangle, Clock } from 'lucide-react';
 import Link from 'next/link';
 import { LowStockAlert } from '@/components/dashboard/LowStockAlert';
@@ -23,24 +23,50 @@ export default async function DashboardPage() {
 
   const todayStart = startOfDay(new Date()).toISOString();
   const todayEnd = endOfDay(new Date()).toISOString();
+  const sevenDaysAgoStart = startOfDay(subDays(new Date(), 6)).toISOString();
 
-  // Fetch Kunjungan Hari Ini
-  const { count: visitsToday } = await supabase
-    .from('visits')
-    .select('*', { count: 'exact', head: true })
-    .gte('visit_date', todayStart)
-    .lte('visit_date', todayEnd);
+  // Parallel data fetching for much faster loading
+  const [
+    { count: visitsToday },
+    { count: totalStudents },
+    { data: medicines },
+    { count: pendingVisits },
+    { data: recentVisits },
+    { data: visitsLast7Days },
+  ] = await Promise.all([
+    supabase
+      .from('visits')
+      .select('*', { count: 'exact', head: true })
+      .gte('visit_date', todayStart)
+      .lte('visit_date', todayEnd),
+    supabase
+      .from('students')
+      .select('*', { count: 'exact', head: true }),
+    supabase
+      .from('medicines')
+      .select('name, stock, min_threshold, expiry_date'),
+    supabase
+      .from('visits')
+      .select('*', { count: 'exact', head: true })
+      .eq('status', 'pending'),
+    supabase
+      .from('visits')
+      .select(`
+        id,
+        visit_date,
+        complaint,
+        status,
+        students ( name, class )
+      `)
+      .order('visit_date', { ascending: false })
+      .limit(5),
+    supabase
+      .from('visits')
+      .select('visit_date')
+      .gte('visit_date', sevenDaysAgoStart)
+      .lte('visit_date', todayEnd),
+  ]);
 
-  // Fetch Total Siswa
-  const { count: totalStudents } = await supabase
-    .from('students')
-    .select('*', { count: 'exact', head: true });
-
-  // Fetch Stok Menipis
-  const { data: medicines } = await supabase
-    .from('medicines')
-    .select('name, stock, min_threshold, expiry_date');
-    
   const lowStockMedicines = medicines?.filter(m => m.stock <= m.min_threshold) || [];
   const lowStockCount = lowStockMedicines.length;
 
@@ -55,34 +81,6 @@ export default async function DashboardPage() {
     })
     .filter(m => m.daysLeft >= 0 && m.daysLeft <= 90)
     .sort((a, b) => a.daysLeft - b.daysLeft);
-
-  // Di ruang UKS (Pending visits)
-  const { count: pendingVisits } = await supabase
-    .from('visits')
-    .select('*', { count: 'exact', head: true })
-    .eq('status', 'pending');
-
-  // Fetch Recent Visits (last 5)
-  const { data: recentVisits } = await supabase
-    .from('visits')
-    .select(`
-      id,
-      visit_date,
-      complaint,
-      status,
-      students ( name, class )
-    `)
-    .order('visit_date', { ascending: false })
-    .limit(5);
-
-  // Fetch Chart Data (last 7 days aggregate)
-  const sevenDaysAgoStart = startOfDay(subDays(new Date(), 6)).toISOString();
-  
-  const { data: visitsLast7Days } = await supabase
-    .from('visits')
-    .select('visit_date')
-    .gte('visit_date', sevenDaysAgoStart)
-    .lte('visit_date', todayEnd);
 
   const chartData = Array.from({ length: 7 }).map((_, i) => {
     const d = subDays(new Date(), 6 - i);
