@@ -1,4 +1,4 @@
-import { toZonedTime, fromZonedTime, format as formatTZ } from 'date-fns-tz';
+import { toZonedTime, fromZonedTime, formatInTimeZone } from 'date-fns-tz';
 import { startOfDay as fnsStartOfDay, endOfDay as fnsEndOfDay, subDays as fnsSubDays } from 'date-fns';
 
 const TIMEZONE = 'Asia/Jakarta';
@@ -42,7 +42,7 @@ export function subDaysWIB(date: Date = new Date(), amount: number): Date {
  * Formats a Date into a string in WIB timezone.
  */
 export function formatWIB(date: Date | string | number, formatStr: string, options?: any): string {
-  return formatTZ(date, formatStr, { ...options, timeZone: TIMEZONE });
+  return formatInTimeZone(date, TIMEZONE, formatStr, options);
 }
 
 /**
