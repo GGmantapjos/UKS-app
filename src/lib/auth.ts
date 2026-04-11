@@ -10,7 +10,7 @@ export async function getUserProfile() {
   }
 
   // Hardcode guest role to bypass profile which is tied to limited enum
-  if (user.email === 'tamu@sekolah.id') {
+  if (user.email?.toLowerCase() === 'tamu@sekolah.id') {
     return {
       id: user.id,
       full_name: 'Tamu',

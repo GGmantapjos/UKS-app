@@ -45,10 +45,11 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  // Redirect to dashboard if logged in and accessing auth routes
+  // Redirect to appropriate landing page if logged in and accessing auth routes
   if (user && (pathname === '/login' || pathname === '/register')) {
+    const isTamu = user.email === 'tamu@sekolah.id';
     const url = request.nextUrl.clone()
-    url.pathname = '/dashboard'
+    url.pathname = isTamu ? '/tamu' : '/dashboard'
     return NextResponse.redirect(url)
   }
 
@@ -60,8 +61,8 @@ export async function updateSession(request: NextRequest) {
     // Let's check if the email gives it away (tamu@sekolah.id) -> extremely safe for demo
     const isTamu = user.email === 'tamu@sekolah.id';
     
-    if (isTamu && pathname !== '/tamu' && pathname !== '/dashboard' && pathname !== '/' && !pathname.startsWith('/api') && !pathname.includes('_next')) {
-      // Guests can only access /tamu
+    // Guest MUST use /tamu and cannot enter /dashboard or other admin areas
+    if (isTamu && pathname !== '/tamu' && !pathname.startsWith('/api') && !pathname.includes('_next')) {
       const url = request.nextUrl.clone()
       url.pathname = '/tamu'
       return NextResponse.redirect(url)
