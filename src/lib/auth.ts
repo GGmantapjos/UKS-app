@@ -9,6 +9,15 @@ export async function getUserProfile() {
     redirect('/login')
   }
 
+  // Hardcode guest role to bypass profile which is tied to limited enum
+  if (user.email === 'tamu@sekolah.id') {
+    return {
+      id: user.id,
+      full_name: 'Tamu',
+      role: 'tamu'
+    }
+  }
+
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
     .select('*')
