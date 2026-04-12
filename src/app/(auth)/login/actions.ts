@@ -19,7 +19,8 @@ export async function login(prevState: any, formData: FormData) {
   }
 
   revalidatePath('/', 'layout')
-  redirect('/dashboard') // Default redirect, but layout limits what they see
+  // Let middleware determine the final landing page after login
+  redirect('/')
 }
 
 export async function loginAsGuest() {

@@ -42,15 +42,20 @@ export async function updateSession(request: NextRequest) {
   ) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
-    return NextResponse.redirect(url)
+    const redirectRes = NextResponse.redirect(url)
+    supabaseResponse.cookies.getAll().forEach((c) => redirectRes.cookies.set(c.name, c.value))
+    return redirectRes
   }
 
   // Redirect to appropriate landing page if logged in and accessing auth routes
   if (user && (pathname === '/login' || pathname === '/register')) {
-    const isTamu = user.email === 'tamu@sekolah.id';
+    // Normalize email case when determining TamU role
+    const isTamu = (user.email || '').toLowerCase() === 'tamu@sekolah.id';
     const url = request.nextUrl.clone()
     url.pathname = isTamu ? '/tamu' : '/dashboard'
-    return NextResponse.redirect(url)
+    const redirectRes = NextResponse.redirect(url)
+    supabaseResponse.cookies.getAll().forEach((c) => redirectRes.cookies.set(c.name, c.value))
+    return redirectRes
   }
 
   // Basic RBAC checking at the edge using app_metadata or raw JWT handling
@@ -59,13 +64,15 @@ export async function updateSession(request: NextRequest) {
     // We try to extract role from user_metadata. If it's there (we can set it during login), great.
     // Otherwise we need to let the page load and handle it, BUT for critical isolation of tamu/siswa:
     // Let's check if the email gives it away (tamu@sekolah.id) -> extremely safe for demo
-    const isTamu = user.email === 'tamu@sekolah.id';
-    
+    const isTamu = (user.email || '').toLowerCase() === 'tamu@sekolah.id';
+
     // Guest MUST use /tamu and cannot enter /dashboard or other admin areas
     if (isTamu && pathname !== '/tamu' && !pathname.startsWith('/api') && !pathname.includes('_next')) {
       const url = request.nextUrl.clone()
       url.pathname = '/tamu'
-      return NextResponse.redirect(url)
+      const redirectRes = NextResponse.redirect(url)
+      supabaseResponse.cookies.getAll().forEach((c) => redirectRes.cookies.set(c.name, c.value))
+      return redirectRes
     }
   }
 
