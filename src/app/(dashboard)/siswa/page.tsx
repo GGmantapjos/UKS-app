@@ -5,6 +5,7 @@ import { formatWIB as format } from '@/lib/wib';
 import { id as localeId } from 'date-fns/locale';
 import Link from 'next/link';
 import { User, Activity, FileText, Pill, Heart } from 'lucide-react';
+import LinkStudentForm from './LinkStudentForm';
 
 export default async function SiswaPortal() {
   const profile = await getUserProfile();
@@ -16,24 +17,14 @@ export default async function SiswaPortal() {
 
   const supabase = await createClient();
 
-  // Find student record linked to this user (match by email or user_id)
-  const { data: student } = await supabase
+  // Find student record linked to this user (only by user_id — no name guessing)
+  const { data: studentData } = await supabase
     .from('students')
     .select('*')
     .eq('user_id', profile.id)
     .single();
 
-  // If no linked student, try matching by name as fallback
-  let studentData = student;
-  if (!studentData) {
-    const { data: byName } = await supabase
-      .from('students')
-      .select('*')
-      .ilike('name', `%${profile.full_name}%`)
-      .limit(1)
-      .single();
-    studentData = byName;
-  }
+  // If no linked student, studentData will be null — handled below with "Data Belum Terhubung" UI
 
   // Fetch visit history for this student if found
   let visits: any[] = [];
@@ -73,12 +64,8 @@ export default async function SiswaPortal() {
       </div>
 
       {!studentData ? (
-        <div className="bg-white p-8 rounded-xl shadow-sm border border-slate-100 text-center">
-          <User size={48} className="mx-auto text-slate-300 mb-4" />
-          <h3 className="text-lg font-semibold text-slate-700 mb-2">Data Belum Terhubung</h3>
-          <p className="text-slate-500 text-sm">
-            Akun Anda belum terhubung dengan data siswa. Hubungi petugas UKS untuk menghubungkan akun.
-          </p>
+        <div className="py-12">
+          <LinkStudentForm />
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

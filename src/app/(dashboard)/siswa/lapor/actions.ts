@@ -15,33 +15,17 @@ export async function submitComplaint(prevState: any, formData: FormData) {
     return { error: 'Keluhan wajib diisi.' };
   }
 
-  // Find student linked to this user
-  let studentId: string | null = null;
-
+  // Find student linked to this user (only by user_id — no name guessing)
   const { data: student } = await supabase
     .from('students')
     .select('id')
     .eq('user_id', profile.id)
     .single();
 
-  if (student) {
-    studentId = student.id;
-  } else {
-    // Fallback: match by name
-    const { data: byName } = await supabase
-      .from('students')
-      .select('id')
-      .ilike('name', `%${profile.full_name}%`)
-      .limit(1)
-      .single();
-    
-    if (byName) {
-      studentId = byName.id;
-    }
-  }
+  const studentId = student?.id || null;
 
   if (!studentId) {
-    return { error: 'Data siswa tidak ditemukan. Hubungi petugas UKS.' };
+    return { error: 'Data siswa belum terhubung. Silakan hubungkan NISN dan Tanggal Lahir di Portal Siswa terlebih dahulu.' };
   }
 
   const temperature = temperatureStr ? parseFloat(temperatureStr) : null;

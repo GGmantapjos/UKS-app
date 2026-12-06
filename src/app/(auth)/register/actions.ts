@@ -6,17 +6,30 @@ import { redirect } from 'next/navigation'
 export async function register(prevState: any, formData: FormData) {
   const supabase = await createClient()
 
-  const data = {
-    email: formData.get('email') as string,
-    password: formData.get('password') as string,
-    options: {
-      data: {
-        full_name: formData.get('full_name') as string,
-      }
-    }
+  const email = formData.get('email') as string;
+  const password = formData.get('password') as string;
+  const full_name = formData.get('full_name') as string;
+  const registerCode = formData.get('register_code') as string;
+
+  // Optional: restrict registration to specific email domain
+  const allowedDomain = process.env.ALLOWED_EMAIL_DOMAIN;
+  if (allowedDomain && !email.toLowerCase().endsWith(`@${allowedDomain.toLowerCase()}`)) {
+    return { error: `Pendaftaran hanya untuk email domain @${allowedDomain}.` };
   }
 
-  const { error } = await supabase.auth.signUp(data)
+  // Optional: require a registration secret code
+  const registerSecret = process.env.REGISTER_SECRET;
+  if (registerSecret && registerCode !== registerSecret) {
+    return { error: 'Kode pendaftaran tidak valid. Hubungi administrator.' };
+  }
+
+  const { error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      data: { full_name }
+    }
+  });
 
   if (error) {
     console.error("Registration Error Details:", error);

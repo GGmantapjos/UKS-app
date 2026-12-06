@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
+import { requireRole } from '@/lib/auth';
 import Link from 'next/link';
-import { Plus, Pencil } from 'lucide-react';
+import { Plus, Pencil, Eye, CheckCircle, Clock } from 'lucide-react';
 import { formatWIB as format } from '@/lib/wib';
 import { id as localeId } from 'date-fns/locale';
 import { SearchInput } from '@/components/SearchInput';
@@ -12,6 +13,8 @@ export default async function VisitsPage({
 }: {
   searchParams: Promise<{ q?: string; status?: string; dari?: string; hingga?: string; kelas?: string }>;
 }) {
+  await requireRole('admin', 'guru');
+
   const params = await searchParams;
   const query = params.q;
   const status = params.status;
@@ -33,7 +36,8 @@ export default async function VisitsPage({
     .select(`
       *,
       students ( name, class, nisn ),
-      handled_by ( full_name )
+      handled_by ( full_name ),
+      parent_confirmations ( confirmed_at )
     `)
     .order('visit_date', { ascending: false });
 
@@ -116,8 +120,8 @@ export default async function VisitsPage({
                 <th className="px-6 py-4 font-medium">Waktu</th>
                 <th className="px-6 py-4 font-medium">Siswa</th>
                 <th className="px-6 py-4 font-medium">Keluhan Utama</th>
-                <th className="px-6 py-4 font-medium">Penanganan</th>
                 <th className="px-6 py-4 font-medium">Status</th>
+                <th className="px-6 py-4 font-medium text-center">Konfirmasi</th>
                 <th className="px-6 py-4 font-medium text-right">Aksi</th>
               </tr>
             </thead>
@@ -133,14 +137,6 @@ export default async function VisitsPage({
                       <p className="text-xs text-slate-500">Kelas {(visit.students as any)?.class}</p>
                     </td>
                     <td className="px-6 py-4 text-sm text-slate-800">{visit.complaint}</td>
-                    <td className="px-6 py-4 text-sm text-slate-600">
-                      {visit.action_taken || '-'}
-                      {visit.handled_by && (
-                        <span className="block text-xs text-slate-400 mt-1">
-                          Oleh: {(visit.handled_by as any).full_name}
-                        </span>
-                      )}
-                    </td>
                     <td className="px-6 py-4">
                       <span
                         className={`text-xs px-2 py-1 rounded-full font-medium ${
@@ -148,7 +144,7 @@ export default async function VisitsPage({
                             ? 'bg-emerald-100 text-emerald-700'
                             : visit.status === 'pending'
                             ? 'bg-orange-100 text-orange-700'
-                            : 'bg-slate-100 text-slate-700'
+                            : 'bg-red-100 text-red-700'
                         }`}
                       >
                         {visit.status === 'handled'
@@ -158,14 +154,33 @@ export default async function VisitsPage({
                           : 'Dirujuk'}
                       </span>
                     </td>
+                    <td className="px-6 py-4 text-center">
+                      {visit.status === 'referred' ? (
+                        (visit.parent_confirmations as any)?.confirmed_at ? (
+                          <span className="text-emerald-600" title="Dikonfirmasi"><CheckCircle size={18} /></span>
+                        ) : (
+                          <span className="text-orange-500" title="Menunggu"><Clock size={18} /></span>
+                        )
+                      ) : (
+                        <span className="text-slate-300">—</span>
+                      )}
+                    </td>
                     <td className="px-6 py-4 text-right">
-                      <Link
-                        href={`/visits/${visit.id}/edit`}
-                        className="inline-flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-800 font-medium px-3 py-1.5 rounded-lg hover:bg-blue-50 transition"
-                      >
-                        <Pencil size={14} />
-                        Edit
-                      </Link>
+                      <div className="flex items-center justify-end gap-1">
+                        <Link
+                          href={`/visits/${visit.id}`}
+                          className="inline-flex items-center gap-1 text-sm text-blue-600 hover:text-blue-800 font-medium px-2 py-1.5 rounded-lg hover:bg-blue-50 transition"
+                        >
+                          <Eye size={14} />
+                          Detail
+                        </Link>
+                        <Link
+                          href={`/visits/${visit.id}/edit`}
+                          className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700 font-medium px-2 py-1.5 rounded-lg hover:bg-slate-100 transition"
+                        >
+                          <Pencil size={14} />
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 ))

@@ -1,8 +1,11 @@
 import { StudentFormClient } from './StudentFormClient';
+import { requireRole } from '@/lib/auth';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 
-export default function NewStudentPage() {
+export default async function NewStudentPage() {
+  await requireRole('admin', 'guru');
+
   return (
     <div className="max-w-3xl mx-auto">
       <div className="flex items-center gap-4 mb-6">

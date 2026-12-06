@@ -1,7 +1,14 @@
 import { createClient } from '@/lib/supabase/server';
+import { requireRoleApi } from '@/lib/auth';
 import { NextResponse } from 'next/server';
 
 export async function POST() {
+  // Only admin can access backup
+  const profile = await requireRoleApi('admin');
+  if (!profile) {
+    return NextResponse.json({ error: 'Akses ditolak. Hanya admin yang bisa melakukan backup.' }, { status: 403 });
+  }
+
   try {
     const supabase = await createClient();
 
@@ -31,16 +38,12 @@ export async function POST() {
     const googleScriptUrl = process.env.GOOGLE_SCRIPT_URL;
 
     if (!googleScriptUrl) {
-      console.warn("GOOGLE_SCRIPT_URL is not set. Simulating success for demo purposes.");
+      // Return error instead of false success — prevents false sense of security
+      console.error("[backup] GOOGLE_SCRIPT_URL is not set. Backup cannot proceed.");
       return NextResponse.json({ 
-        success: true, 
-        message: 'Google Script URL not set, simulation mode.',
-        summary: {
-          visits: visits?.length || 0,
-          students: students?.length || 0,
-          medicines: medicines?.length || 0
-        }
-      });
+        success: false, 
+        error: 'GOOGLE_SCRIPT_URL belum dikonfigurasi. Backup tidak dapat dilakukan. Hubungi administrator.',
+      }, { status: 503 });
     }
 
     // Prepare data to send

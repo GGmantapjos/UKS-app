@@ -1,8 +1,15 @@
 import { createClient } from '@/lib/supabase/server';
+import { requireRoleApi } from '@/lib/auth';
 import { NextResponse } from 'next/server';
 import { nowWIB, getMonthBoundsWIB } from '@/lib/wib';
 
 export async function GET(request: Request) {
+  // Only admin and guru can access reports
+  const profile = await requireRoleApi('admin', 'guru');
+  if (!profile) {
+    return NextResponse.json({ error: 'Akses ditolak. Hanya admin/guru yang bisa mengakses laporan.' }, { status: 403 });
+  }
+
   const { searchParams } = new URL(request.url);
   const month = parseInt(searchParams.get('month') || String(nowWIB().getMonth() + 1));
   const year = parseInt(searchParams.get('year') || String(nowWIB().getFullYear()));

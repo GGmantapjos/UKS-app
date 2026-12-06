@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
+import { requireRole } from '@/lib/auth';
 import Link from 'next/link';
-import { Plus, AlertTriangle } from 'lucide-react';
+import { Plus, AlertTriangle, Package } from 'lucide-react';
 import { formatWIB as format } from '@/lib/wib';
 import { id as localeId } from 'date-fns/locale';
 import { SearchInput } from '@/components/SearchInput';
@@ -11,6 +12,8 @@ export default async function MedicinesPage({
 }: {
   searchParams: Promise<{ q?: string; kategori?: string; satuan?: string; jenis?: string }>;
 }) {
+  await requireRole('admin', 'guru');
+
   const params = await searchParams;
   const query = params.q;
   const kategori = params.kategori;
@@ -132,7 +135,11 @@ export default async function MedicinesPage({
 
                   return (
                     <tr key={medicine.id} className="border-b border-slate-50 hover:bg-slate-50/50 transition">
-                      <td className="px-6 py-4 font-medium text-slate-800">{medicine.name}</td>
+                      <td className="px-6 py-4">
+                        <Link href={`/medicines/${medicine.id}`} className="font-medium text-blue-600 hover:text-blue-800 hover:underline transition">
+                          {medicine.name}
+                        </Link>
+                      </td>
                       <td className="px-6 py-4 text-sm text-slate-600">
                         <span className="bg-slate-100 text-slate-700 px-2 py-1 rounded-md text-xs">
                           {medicine.category}

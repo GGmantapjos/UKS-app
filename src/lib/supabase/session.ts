@@ -34,12 +34,12 @@ export async function updateSession(request: NextRequest) {
 
   const { pathname } = request.nextUrl
 
+  // Allow public routes without auth
+  const publicPaths = ['/login', '/register', '/confirm', '/api/cron', '/api/webhooks']
+  const isPublicPath = publicPaths.some(p => pathname.startsWith(p))
+
   // Protected routes check
-  if (
-    !user &&
-    !pathname.startsWith('/login') &&
-    !pathname.startsWith('/register')
-  ) {
+  if (!user && !isPublicPath) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     const redirectRes = NextResponse.redirect(url)
@@ -49,8 +49,14 @@ export async function updateSession(request: NextRequest) {
 
   // Redirect to appropriate landing page if logged in and accessing auth routes
   if (user && (pathname === '/login' || pathname === '/register')) {
-    // Normalize email case when determining TamU role
-    const isTamu = (user.email || '').toLowerCase() === 'tamu@sekolah.id';
+    // Query profile role from database instead of using env-based email matching
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .single()
+
+    const isTamu = profile?.role === 'tamu'
     const url = request.nextUrl.clone()
     url.pathname = isTamu ? '/tamu' : '/dashboard'
     const redirectRes = NextResponse.redirect(url)
@@ -58,16 +64,15 @@ export async function updateSession(request: NextRequest) {
     return redirectRes
   }
 
-  // Basic RBAC checking at the edge using app_metadata or raw JWT handling
-  // If the user is logged in and trying to access a protected route
-  if (user && !pathname.startsWith('/login') && !pathname.startsWith('/register')) {
-    // We try to extract role from user_metadata. If it's there (we can set it during login), great.
-    // Otherwise we need to let the page load and handle it, BUT for critical isolation of tamu/siswa:
-    // Let's check if the email gives it away (tamu@sekolah.id) -> extremely safe for demo
-    const isTamu = (user.email || '').toLowerCase() === 'tamu@sekolah.id';
+  // RBAC: restrict tamu users to /tamu only
+  if (user && !isPublicPath && !pathname.includes('_next')) {
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .single()
 
-    // Guest MUST use /tamu and cannot enter /dashboard or other admin areas
-    if (isTamu && pathname !== '/tamu' && !pathname.startsWith('/api') && !pathname.includes('_next')) {
+    if (profile?.role === 'tamu' && pathname !== '/tamu') {
       const url = request.nextUrl.clone()
       url.pathname = '/tamu'
       const redirectRes = NextResponse.redirect(url)
@@ -78,3 +83,4 @@ export async function updateSession(request: NextRequest) {
 
   return supabaseResponse
 }
+

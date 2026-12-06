@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { requireRole } from '@/lib/auth';
 import Link from 'next/link';
 import { SearchInput } from '@/components/SearchInput';
 import { FilterSelect } from '@/components/FilterSelect';
@@ -9,6 +10,8 @@ export default async function StudentsPage({
 }: {
   searchParams: Promise<{ q?: string; kelas?: string; gender?: string }>;
 }) {
+  await requireRole('admin', 'guru');
+
   const params = await searchParams;
   const query = params.q;
   const kelas = params.kelas;

@@ -83,23 +83,6 @@ export default function BackupPage() {
         </button>
       </div>
 
-      <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
-        <h3 className="font-bold text-slate-800 mb-4">Informasi Konfigurasi</h3>
-        <div className="space-y-4">
-          <div className="bg-slate-50 p-4 rounded-lg border border-slate-100">
-            <h4 className="font-semibold text-slate-700 text-sm mb-1">Google Apps Script Webhook URL</h4>
-            <p className="text-sm text-slate-500 font-mono break-all">
-              Pastikan Anda telah mengisi variabel <code className="bg-slate-200 px-1 py-0.5 rounded text-slate-800">GOOGLE_SCRIPT_URL</code> di environment server Anda.
-            </p>
-          </div>
-          <div className="bg-slate-50 p-4 rounded-lg border border-slate-100">
-            <h4 className="font-semibold text-slate-700 text-sm mb-1">Otomatisasi Backup Harian</h4>
-            <p className="text-sm text-slate-500">
-              Untuk melakukan backup otomatis setiap hari pada pukul 23:59, panggil endpoint <code className="bg-slate-200 px-1 py-0.5 rounded text-slate-800">/api/backup</code> dengan metode POST (contoh: menggunakan Vercel Cron Jobs atau cron-job.org).
-            </p>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

@@ -1,9 +1,12 @@
 import { createClient } from '@/lib/supabase/server';
+import { requireRole } from '@/lib/auth';
 import { VisitFormClient } from './VisitFormClient';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 
 export default async function NewVisitPage() {
+  await requireRole('admin', 'guru');
+
   const supabase = await createClient();
 
   const { data: students } = await supabase.from('students').select('id, name, class, nisn').order('name');

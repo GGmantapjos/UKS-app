@@ -3,8 +3,12 @@
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { requireRole } from '@/lib/auth';
 
 export async function updateStudent(prevState: any, formData: FormData) {
+  // Only admin/guru can edit students
+  await requireRole('admin', 'guru');
+
   const supabase = await createClient();
 
   const id = formData.get('id') as string;

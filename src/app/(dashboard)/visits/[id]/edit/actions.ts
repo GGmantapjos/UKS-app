@@ -3,8 +3,12 @@
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { requireRole } from '@/lib/auth';
 
 export async function updateVisit(visitId: string, prevState: any, formData: FormData) {
+  // Only admin/guru can edit visits
+  await requireRole('admin', 'guru');
+
   const supabase = await createClient();
 
   const complaint = formData.get('complaint') as string;

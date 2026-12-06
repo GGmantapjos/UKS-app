@@ -1,5 +1,6 @@
 import { getUserProfile } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { redirect } from 'next/navigation';
 import { formatWIB as format, startOfDayWIB as startOfDay, endOfDayWIB as endOfDay } from '@/lib/wib';
 import { id as localeId } from 'date-fns/locale';
@@ -17,7 +18,7 @@ export default async function TamuPage() {
   const todayStart = startOfDay(new Date()).toISOString();
   const todayEnd = endOfDay(new Date()).toISOString();
 
-  // Fetch today's visits only
+  // Fetch today's visits only (RLS allows tamu to read today's visits)
   const { data: todayVisits } = await supabase
     .from('visits')
     .select(`
@@ -28,7 +29,9 @@ export default async function TamuPage() {
     .lte('visit_date', todayEnd)
     .order('visit_date', { ascending: false });
 
-  const { count: totalStudents } = await supabase
+  // Use admin client for student count — tamu no longer has RLS access to students
+  const adminClient = createAdminClient();
+  const { count: totalStudents } = await adminClient
     .from('students')
     .select('*', { count: 'exact', head: true });
 

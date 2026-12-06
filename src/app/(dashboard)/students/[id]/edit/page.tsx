@@ -1,10 +1,13 @@
 import { createClient } from '@/lib/supabase/server';
 import { notFound } from 'next/navigation';
+import { requireRole } from '@/lib/auth';
 import { EditStudentFormClient } from './EditStudentFormClient';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 
 export default async function EditStudentPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireRole('admin', 'guru');
+
   const supabase = await createClient();
   const resolvedParams = await params;
   const studentId = resolvedParams.id;

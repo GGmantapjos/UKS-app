@@ -1,7 +1,14 @@
 import { NextResponse } from 'next/server';
+import { requireRoleApi } from '@/lib/auth';
 import { formatWIB } from '@/lib/wib';
 
 export async function POST(request: Request) {
+  // Only admin/guru can generate parent notification links
+  const profile = await requireRoleApi('admin', 'guru');
+  if (!profile) {
+    return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
+  }
+
   try {
     const body = await request.json();
     const { studentName, studentClass, complaint, diagnosis, action, parentContact } = body;

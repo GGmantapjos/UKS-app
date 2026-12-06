@@ -3,8 +3,12 @@
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { requireRole } from '@/lib/auth';
 
 export async function createStudent(prevState: any, formData: FormData) {
+  // Only admin/guru can create students
+  await requireRole('admin', 'guru');
+
   const supabase = await createClient();
 
   const nisn = formData.get('nisn') as string;

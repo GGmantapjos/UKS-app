@@ -3,8 +3,12 @@
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { requireRole } from '@/lib/auth';
 
 export async function createMedicine(prevState: any, formData: FormData) {
+  // Only admin/guru can create medicines
+  await requireRole('admin', 'guru');
+
   const supabase = await createClient();
 
   const name = formData.get('name') as string;

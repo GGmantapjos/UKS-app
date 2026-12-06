@@ -9,15 +9,6 @@ export async function getUserProfile() {
     redirect('/login')
   }
 
-  // Hardcode guest role to bypass profile which is tied to limited enum
-  if (user.email?.toLowerCase() === 'tamu@sekolah.id') {
-    return {
-      id: user.id,
-      full_name: 'Tamu',
-      role: 'tamu'
-    }
-  }
-
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
     .select('*')
@@ -25,12 +16,61 @@ export async function getUserProfile() {
     .single()
 
   if (profileError || !profile) {
-    // Basic fallback if profile strictly doesn't exist yet but user does
-    return {
-      id: user.id,
-      full_name: user.user_metadata.full_name || 'User',
-      role: 'siswa' // default
+    // Profile missing is a provisioning error — log and redirect to login
+    // instead of silently falling back to 'siswa' which masks the problem
+    console.error(
+      `[auth] Profile not found for user ${user.id} (${user.email}). ` +
+      `Profile error: ${profileError?.message || 'no profile row'}. ` +
+      `Redirecting to login.`
+    )
+    redirect('/login')
+  }
+
+  return profile
+}
+
+/**
+ * Guard helper: verifies that the current user has one of the allowed roles.
+ * Redirects unauthorized users to their appropriate landing page.
+ * 
+ * Usage: `const profile = await requireRole('admin', 'guru');`
+ */
+export async function requireRole(...allowedRoles: string[]) {
+  const profile = await getUserProfile()
+
+  if (!allowedRoles.includes(profile.role)) {
+    // Redirect to appropriate landing based on actual role
+    if (profile.role === 'tamu') {
+      redirect('/tamu')
+    } else if (profile.role === 'siswa') {
+      redirect('/siswa')
+    } else {
+      redirect('/dashboard')
     }
+  }
+
+  return profile
+}
+
+/**
+ * API route guard: verifies role without redirect (returns null if unauthorized).
+ * Use in API route handlers where redirect doesn't make sense.
+ */
+export async function requireRoleApi(...allowedRoles: string[]) {
+  const supabase = await createClient()
+
+  const { data: { user }, error: userError } = await supabase.auth.getUser()
+  if (userError || !user) {
+    return null
+  }
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', user.id)
+    .single()
+
+  if (!profile || !allowedRoles.includes(profile.role)) {
+    return null
   }
 
   return profile

@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { requireRole } from '@/lib/auth';
 import { notFound } from 'next/navigation';
 import { formatWIB as format } from '@/lib/wib';
 import { id as localeId } from 'date-fns/locale';
@@ -7,6 +8,7 @@ import { ArrowLeft, User, FileText, Phone, Activity, Pill, Edit } from 'lucide-r
 import PrintButton from './PrintButton';
 
 export default async function StudentDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireRole('admin', 'guru');
   const supabase = await createClient();
   
   // Await params for Next.js 15+ compatibility

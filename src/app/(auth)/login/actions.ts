@@ -23,25 +23,29 @@ export async function login(prevState: any, formData: FormData) {
   redirect('/')
 }
 
-export async function loginAsGuest() {
-  const supabase = await createClient()
 
-  // Guest preset credentials
-  const { error } = await supabase.auth.signInWithPassword({
-    email: 'tamu@sekolah.id',
-    password: '[REDACTED_PASSWORD]'
-  })
-
-  if (error) {
-    return { error: 'Gagal login sebagai tamu: ' + error.message }
-  }
-
-  revalidatePath('/', 'layout')
-  redirect('/tamu')
-}
 
 export async function logout() {
   const supabase = await createClient()
   await supabase.auth.signOut()
   redirect('/login')
+}
+
+export async function loginAsGuest() {
+  const email = process.env.GUEST_EMAIL
+  const password = process.env.GUEST_PASSWORD
+
+  if (!email || !password) {
+    return { error: 'Mode tamu tidak tersedia. Hubungi administrator.' }
+  }
+
+  const supabase = await createClient()
+  const { error } = await supabase.auth.signInWithPassword({ email, password })
+
+  if (error) {
+    return { error: 'Gagal masuk sebagai tamu: ' + error.message }
+  }
+
+  revalidatePath('/', 'layout')
+  redirect('/')
 }

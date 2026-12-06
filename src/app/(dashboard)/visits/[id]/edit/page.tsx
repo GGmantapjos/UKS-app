@@ -1,8 +1,11 @@
 import { createClient } from '@/lib/supabase/server';
 import { notFound } from 'next/navigation';
+import { requireRole } from '@/lib/auth';
 import EditVisitForm from './EditVisitForm';
 
 export default async function EditVisitPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireRole('admin', 'guru');
+
   const { id } = await params;
   const supabase = await createClient();
 
