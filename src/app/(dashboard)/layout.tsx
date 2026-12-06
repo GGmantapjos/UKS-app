@@ -2,7 +2,6 @@ import { getUserProfile } from '@/lib/auth';
 import { logout } from '@/app/(auth)/login/actions';
 import { createClient } from '@/lib/supabase/server';
 import Sidebar from '@/components/Sidebar';
-import PageTransition from '@/components/PageTransition';
 
 export default async function DashboardLayout({
   children,
@@ -17,18 +16,18 @@ export default async function DashboardLayout({
 
   if (profile.role === 'admin' || profile.role === 'guru') {
     const supabase = await createClient();
-    const { data, count } = await supabase
+    const { data } = await supabase
       .from('notifications')
-      .select('*', { count: 'exact' })
+      .select('*')
       .order('created_at', { ascending: false })
       .limit(20);
 
     notifications = data || [];
-    notificationCount = notifications.filter(n => !n.is_read).length;
+    notificationCount = notifications.filter((n) => !n.is_read).length;
   }
 
   return (
-    <div className="min-h-screen flex bg-slate-50">
+    <div className="min-h-screen md:flex md:items-start">
       <Sidebar
         role={profile.role}
         fullName={profile.full_name}
@@ -36,13 +35,8 @@ export default async function DashboardLayout({
         notificationCount={notificationCount}
         notifications={notifications}
       />
-      {/* Main content - offset for mobile top bar */}
-      <main className="flex-1 p-6 overflow-auto md:pt-6 pt-20 min-w-0">
-        <div className="w-full max-w-7xl mx-auto">
-          <PageTransition>
-            {children}
-          </PageTransition>
-        </div>
+      <main className="min-w-0 flex-1 px-4 pt-20 pb-24 sm:px-6 md:px-8 md:pt-8 md:pb-12">
+        <div className="mx-auto w-full max-w-[1180px] animate-fade">{children}</div>
       </main>
     </div>
   );

@@ -1,9 +1,15 @@
 'use client';
 
-import { useActionState } from 'react';
-import { updateVisit } from './actions';
 import Link from 'next/link';
-import { ArrowLeft, AlertCircle, Thermometer, Activity, ClipboardList } from 'lucide-react';
+import { useActionState } from 'react';
+import { Activity, ArrowLeft, ClipboardList, Loader2, Save, Thermometer } from 'lucide-react';
+
+import { updateVisit } from './actions';
+import { PageHeader } from '@/components/ui/page-header';
+import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button-styles';
+import { Field, FormError, FormFooter, FormSection, Select, textareaClass } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
 
 interface Visit {
   id: string;
@@ -26,123 +32,117 @@ export default function EditVisitForm({ visit }: { visit: Visit }) {
   const [state, formAction, isPending] = useActionState(updateVisitWithId, null);
 
   return (
-    <div className="max-w-2xl mx-auto">
-      <div className="flex items-center gap-4 mb-6">
-        <Link
-          href="/visits"
-          className="p-2 bg-white rounded-lg shadow-sm border border-slate-100 hover:bg-slate-50 transition"
-        >
-          <ArrowLeft size={20} className="text-slate-600" />
-        </Link>
-        <div>
-          <h2 className="text-2xl font-bold text-slate-800">Edit Kunjungan</h2>
-          {visit.students && (
-            <p className="text-slate-500 text-sm mt-0.5">
-              {visit.students.name} &bull; Kelas {visit.students.class}
-            </p>
-          )}
-        </div>
-      </div>
+    <div className="mx-auto max-w-2xl">
+      <PageHeader
+        eyebrow="Layanan"
+        title="Ubah kunjungan"
+        description={
+          visit.students
+            ? `${visit.students.name} · Kelas ${visit.students.class}`
+            : 'Perbarui detail penanganan kunjungan.'
+        }
+        actions={
+          <Link href={`/visits/${visit.id}`} className={buttonVariants({ variant: 'ghost' })}>
+            <ArrowLeft className="size-4" />
+            Kembali
+          </Link>
+        }
+      />
 
-      <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
-        {state?.error && (
-          <div className="mb-4 p-3 bg-red-50 text-red-600 text-sm rounded-lg border border-red-100 flex items-center gap-2">
-            <AlertCircle size={16} />
-            {state.error}
-          </div>
-        )}
+      <div className="surface p-5 sm:p-7">
+        <form action={formAction} className="space-y-6">
+          <FormError message={state?.error} />
 
-        <form action={formAction} className="space-y-5">
-          {/* Complaint */}
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1 flex items-center gap-2">
-              <Activity size={16} className="text-blue-500" />
-              Keluhan *
-            </label>
-            <textarea
-              name="complaint"
-              required
-              rows={3}
-              defaultValue={visit.complaint}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
-            />
-          </div>
+          <FormSection
+            title="Keluhan & kondisi"
+            description="Perbarui keluhan utama dan hasil pemeriksaan."
+            icon={<Activity className="size-4" />}
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Keluhan" htmlFor="edit-visit-complaint" required className="sm:col-span-2">
+                <textarea
+                  id="edit-visit-complaint"
+                  name="complaint"
+                  required
+                  rows={3}
+                  defaultValue={visit.complaint}
+                  className={textareaClass}
+                />
+              </Field>
 
-          {/* Temperature */}
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1 flex items-center gap-2">
-              <Thermometer size={16} className="text-orange-500" />
-              Suhu Tubuh (°C) - Opsional
-            </label>
-            <input
-              type="number"
-              name="temperature"
-              step="0.1"
-              defaultValue={visit.temperature ?? ''}
-              placeholder="36.5"
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
+              <Field
+                label="Suhu tubuh (°C)"
+                htmlFor="edit-visit-temperature"
+                icon={<Thermometer className="size-3.5" />}
+                hint="Opsional"
+              >
+                <Input
+                  id="edit-visit-temperature"
+                  name="temperature"
+                  type="number"
+                  step="0.1"
+                  defaultValue={visit.temperature ?? ''}
+                  placeholder="36.5"
+                />
+              </Field>
 
-          {/* Diagnosis */}
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Diagnosis - Opsional
-            </label>
-            <input
-              type="text"
-              name="diagnosis"
-              defaultValue={visit.diagnosis ?? ''}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
+              <Field label="Status" htmlFor="edit-visit-status" required>
+                <Select
+                  id="edit-visit-status"
+                  name="status"
+                  required
+                  defaultValue={visit.status}
+                >
+                  {Object.entries(statusLabels).map(([val, label]) => (
+                    <option key={val} value={val}>
+                      {label}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+          </FormSection>
 
-          {/* Action Taken */}
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1 flex items-center gap-2">
-              <ClipboardList size={16} className="text-emerald-500" />
-              Tindakan - Opsional
-            </label>
-            <textarea
-              name="action_taken"
-              rows={2}
-              defaultValue={visit.action_taken ?? ''}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
-            />
-          </div>
+          <FormSection
+            title="Penanganan"
+            description="Diagnosis dan tindakan yang sudah dilakukan."
+            icon={<ClipboardList className="size-4" />}
+          >
+            <div className="grid gap-4">
+              <Field label="Diagnosis" htmlFor="edit-visit-diagnosis" hint="Opsional">
+                <Input
+                  id="edit-visit-diagnosis"
+                  name="diagnosis"
+                  type="text"
+                  defaultValue={visit.diagnosis ?? ''}
+                />
+              </Field>
 
-          {/* Status */}
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Status *</label>
-            <select
-              name="status"
-              required
-              defaultValue={visit.status}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-            >
-              {Object.entries(statusLabels).map(([val, label]) => (
-                <option key={val} value={val}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
+              <Field label="Tindakan" htmlFor="edit-visit-action" hint="Opsional">
+                <textarea
+                  id="edit-visit-action"
+                  name="action_taken"
+                  rows={2}
+                  defaultValue={visit.action_taken ?? ''}
+                  className={textareaClass}
+                />
+              </Field>
+            </div>
+          </FormSection>
 
-          <div className="pt-4 border-t border-slate-100 flex gap-3 justify-end">
-            <Link
-              href="/visits"
-              className="px-4 py-2 text-sm text-slate-600 font-medium border border-slate-200 rounded-lg hover:bg-slate-50 transition"
-            >
+          <FormFooter>
+            <Link href={`/visits/${visit.id}`} className={buttonVariants({ variant: 'outline' })}>
               Batal
             </Link>
-            <button
-              type="submit"
-              disabled={isPending}
-              className="px-6 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isPending ? 'Menyimpan...' : 'Simpan Perubahan'}
-            </button>
-          </div>
+            <Button type="submit" disabled={isPending}>
+              {isPending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Save className="size-4" />
+              )}
+              {isPending ? 'Menyimpan...' : 'Simpan perubahan'}
+            </Button>
+          </FormFooter>
         </form>
       </div>
     </div>

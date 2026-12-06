@@ -1,9 +1,12 @@
-import { createClient } from '@/lib/supabase/server';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { ArrowLeft } from 'lucide-react';
+
+import { createClient } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/auth';
 import { EditStudentFormClient } from './EditStudentFormClient';
-import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { PageHeader } from '@/components/ui/page-header';
+import { buttonVariants } from '@/components/ui/button-styles';
 
 export default async function EditStudentPage({ params }: { params: Promise<{ id: string }> }) {
   await requireRole('admin', 'guru');
@@ -23,18 +26,20 @@ export default async function EditStudentPage({ params }: { params: Promise<{ id
   }
 
   return (
-    <div className="max-w-3xl mx-auto">
-      <div className="flex items-center gap-4 mb-6">
-        <Link href={`/students/${studentId}`} className="p-2 bg-white rounded-lg shadow-sm border border-slate-100 hover:bg-slate-50 transition">
-          <ArrowLeft size={20} className="text-slate-600" />
-        </Link>
-        <div>
-          <h2 className="text-2xl font-bold text-slate-800">Edit Data Siswa</h2>
-          <p className="text-slate-500 text-sm">Perbarui informasi profil dan rekam medis siswa</p>
-        </div>
-      </div>
+    <div className="mx-auto max-w-3xl">
+      <PageHeader
+        eyebrow="Data Master"
+        title="Ubah data siswa"
+        description={`Perbarui profil dan rekam medis ${student.name}.`}
+        actions={
+          <Link href={`/students/${studentId}`} className={buttonVariants({ variant: 'ghost' })}>
+            <ArrowLeft className="size-4" />
+            Kembali
+          </Link>
+        }
+      />
 
-      <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+      <div className="surface p-5 sm:p-7">
         <EditStudentFormClient student={student} />
       </div>
     </div>

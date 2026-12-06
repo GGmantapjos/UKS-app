@@ -1,95 +1,125 @@
 'use client';
 
-import { useActionState } from 'react';
-import { addBatch } from './actions';
 import Link from 'next/link';
-import { ArrowLeft, Plus } from 'lucide-react';
+import { useActionState } from 'react';
+import { useRouter } from 'next/navigation';
+import { ArrowLeft, CheckCircle2, Loader2, PackagePlus } from 'lucide-react';
 
-export default function BatchPageClient({ medicineId, medicineName }: { medicineId: string; medicineName: string }) {
+import { addBatch } from './actions';
+import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button-styles';
+import { Field, FormError, FormFooter, FormSection, textareaClass } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { PageHeader } from '@/components/ui/page-header';
+
+export default function BatchPageClient({
+  medicineId,
+  medicineName,
+}: {
+  medicineId: string;
+  medicineName: string;
+}) {
   const boundAction = addBatch.bind(null, medicineId);
   const [state, formAction, isPending] = useActionState(boundAction, null);
+  const router = useRouter();
 
   return (
-    <div className="max-w-2xl mx-auto">
-      <div className="flex items-center gap-4 mb-6">
-        <Link href={`/medicines/${medicineId}`} className="p-2 bg-white rounded-lg shadow-sm border border-slate-100 hover:bg-slate-50 transition">
-          <ArrowLeft size={20} className="text-slate-600" />
-        </Link>
-        <div>
-          <h2 className="text-2xl font-bold text-slate-800">Tambah Batch Baru</h2>
-          <p className="text-slate-500 text-sm">{medicineName}</p>
-        </div>
-      </div>
+    <div className="mx-auto max-w-2xl">
+      <PageHeader
+        eyebrow="Inventaris"
+        title="Tambah batch"
+        description={`${medicineName} — catat stok masuk beserta tanggal kedaluwarsa.`}
+        actions={
+          <Link href={`/medicines/${medicineId}`} className={buttonVariants({ variant: 'ghost' })}>
+            <ArrowLeft className="size-4" />
+            Kembali
+          </Link>
+        }
+      />
 
-      <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
-        {state?.error && (
-          <div className="mb-4 p-3 bg-red-50 text-red-700 text-sm rounded-lg border border-red-100">{state.error}</div>
-        )}
-        {state?.success && (
-          <div className="mb-4 p-3 bg-emerald-50 text-emerald-700 text-sm rounded-lg border border-emerald-100">
-            Batch berhasil ditambahkan! Stok obat otomatis ter-update.
+      <div className="surface p-5 sm:p-7">
+        {state?.success ? (
+          <div className="mb-5 flex items-start gap-2 rounded-xl border border-success/25 bg-success/[0.06] px-3 py-2.5 text-sm text-success">
+            <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
+            <span>Batch berhasil ditambahkan. Stok obat otomatis diperbarui.</span>
           </div>
-        )}
+        ) : null}
+        <FormError message={state?.error} />
 
-        <form action={formAction} className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">No. Lot/Batch</label>
-              <input
-                name="lot_number"
-                type="text"
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="Contoh: LOT-2026-001"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Jumlah *</label>
-              <input
-                name="quantity"
-                type="number"
-                min="1"
-                required
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="0"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Tanggal Kedaluwarsa *</label>
-              <input
-                name="expiry_date"
-                type="date"
-                required
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Tanggal Diterima</label>
-              <input
-                name="received_at"
-                type="date"
-                defaultValue={new Date().toISOString().split('T')[0]}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Catatan</label>
-            <textarea
-              name="notes"
-              rows={2}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
-              placeholder="Catatan opsional..."
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={isPending}
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-lg font-medium text-sm transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+        <form action={formAction} className="mt-2 space-y-6">
+          <FormSection
+            title="Detail batch"
+            description="Nomor lot dan jumlah stok yang masuk."
+            icon={<PackagePlus className="size-4" />}
           >
-            <Plus size={16} />
-            {isPending ? 'Menyimpan...' : 'Tambah Batch'}
-          </button>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="No. lot / batch" htmlFor="batch-lot">
+                <Input id="batch-lot" name="lot_number" type="text" placeholder="Contoh: LOT-2026-001" />
+              </Field>
+
+              <Field label="Jumlah" htmlFor="batch-quantity" required>
+                <Input
+                  id="batch-quantity"
+                  name="quantity"
+                  type="number"
+                  min="1"
+                  required
+                  placeholder="0"
+                />
+              </Field>
+
+              <Field label="Tanggal kedaluwarsa" htmlFor="batch-expiry" required>
+                <Input id="batch-expiry" name="expiry_date" type="date" required />
+              </Field>
+
+              <Field label="Tanggal diterima" htmlFor="batch-received">
+                <Input
+                  id="batch-received"
+                  name="received_at"
+                  type="date"
+                  defaultValue={new Date().toISOString().split('T')[0]}
+                />
+              </Field>
+
+              <Field label="Catatan" htmlFor="batch-notes" className="sm:col-span-2">
+                <textarea
+                  id="batch-notes"
+                  name="notes"
+                  rows={2}
+                  placeholder="Catatan opsional..."
+                  className={textareaClass}
+                />
+              </Field>
+            </div>
+          </FormSection>
+
+          <FormFooter note="Stok total obat dihitung dari seluruh batch aktif.">
+            <Link
+              href={`/medicines/${medicineId}`}
+              className={buttonVariants({ variant: 'outline' })}
+            >
+              Batal
+            </Link>
+            <Button type="submit" disabled={isPending}>
+              {isPending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <PackagePlus className="size-4" />
+              )}
+              {isPending ? 'Menyimpan...' : 'Tambah batch'}
+            </Button>
+          </FormFooter>
         </form>
+
+        {state?.success ? (
+          <button
+            type="button"
+            onClick={() => router.push(`/medicines/${medicineId}`)}
+            className="mt-4 text-sm font-medium text-primary hover:underline"
+          >
+            Lihat detail obat
+          </button>
+        ) : null}
       </div>
     </div>
   );

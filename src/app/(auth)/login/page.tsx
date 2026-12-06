@@ -1,8 +1,25 @@
 'use client';
 
 import { useActionState, useState, useTransition } from 'react';
+import Link from 'next/link';
+import { AlertCircle, Eye, Loader2, LogIn } from 'lucide-react';
+
 import { login, loginAsGuest } from './actions';
-import { Eye } from 'lucide-react';
+import { AuthShell } from '@/components/auth/AuthShell';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+
+function ErrorAlert({ children }: { children: React.ReactNode }) {
+  return (
+    <div
+      role="alert"
+      className="flex items-start gap-2 rounded-xl border border-destructive/25 bg-destructive/[0.06] px-3 py-2.5 text-sm text-destructive"
+    >
+      <AlertCircle className="mt-0.5 size-4 shrink-0" />
+      <span>{children}</span>
+    </div>
+  );
+}
 
 export default function LoginPage() {
   const [state, formAction, isPending] = useActionState(login, null);
@@ -20,79 +37,90 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50">
-      <div className="w-full max-w-md p-8 bg-white rounded-xl shadow-sm border border-slate-100">
-        <h2 className="text-2xl font-bold text-center text-slate-800 mb-2">Login</h2>
-        <p className="text-center text-slate-500 mb-8">Sistem Informasi UKS</p>
-        
-        {state?.error && (
-          <div className="mb-4 p-3 bg-red-50 text-red-600 text-sm rounded-lg border border-red-100">
-            {state.error}
-          </div>
-        )}
-
-        {guestError && (
-          <div className="mb-4 p-3 bg-red-50 text-red-600 text-sm rounded-lg border border-red-100">
-            {guestError}
-          </div>
-        )}
+    <AuthShell
+      eyebrow="Masuk ke UKS"
+      title="Selamat datang kembali"
+      description="Masuk untuk mengelola layanan UKS SMAN CMBBS."
+      footer={
+        <>
+          Belum punya akun?{' '}
+          <Link href="/register" className="font-medium text-primary hover:underline">
+            Daftar di sini
+          </Link>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {state?.error ? <ErrorAlert>{state.error}</ErrorAlert> : null}
+        {guestError ? <ErrorAlert>{guestError}</ErrorAlert> : null}
 
         <form action={formAction} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1" htmlFor="email">Email</label>
-            <input 
+          <div className="space-y-1.5">
+            <label htmlFor="email" className="text-sm font-medium text-foreground">
+              Email
+            </label>
+            <Input
               id="email"
               name="email"
-              type="email" 
+              type="email"
+              autoComplete="email"
               required
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" 
-              placeholder="admin@sekolah.id" 
+              placeholder="nama@smancmbbs.sch.id"
             />
           </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1" htmlFor="password">Password</label>
-            <input 
+          <div className="space-y-1.5">
+            <label htmlFor="password" className="text-sm font-medium text-foreground">
+              Password
+            </label>
+            <Input
               id="password"
               name="password"
-              type="password" 
+              type="password"
+              autoComplete="current-password"
               required
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" 
-              placeholder="••••••••" 
+              placeholder="Masukkan password"
             />
           </div>
-          <button 
-            type="submit" 
-            disabled={isPending}
-            className="w-full bg-blue-600 text-white font-medium py-2 rounded-lg hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isPending ? 'Memproses...' : 'Sign In'}
-          </button>
+
+          <Button type="submit" size="lg" className="w-full" disabled={isPending}>
+            {isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <LogIn className="size-4" />
+            )}
+            {isPending ? 'Memproses...' : 'Masuk'}
+          </Button>
         </form>
 
-        {/* Divider */}
-        <div className="flex items-center gap-3 my-6">
-          <div className="flex-1 h-px bg-slate-200"></div>
-          <span className="text-xs text-slate-400 uppercase">atau</span>
-          <div className="flex-1 h-px bg-slate-200"></div>
+        <div className="flex items-center gap-3 py-1">
+          <span className="h-px flex-1 bg-border" />
+          <span className="text-[10px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+            atau
+          </span>
+          <span className="h-px flex-1 bg-border" />
         </div>
 
-        {/* Guest Login Button */}
-        <button
-          onClick={handleGuestLogin}
-          disabled={guestPending}
-          className="w-full flex items-center justify-center gap-2 bg-amber-50 text-amber-700 font-medium py-2.5 rounded-lg border border-amber-200 hover:bg-amber-100 transition disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          <Eye size={18} />
-          {guestPending ? 'Masuk sebagai Tamu...' : 'Masuk sebagai Tamu'}
-        </button>
-        <p className="text-center text-xs text-slate-400 mt-2">
-          Mode baca saja — hanya melihat data hari ini
-        </p>
-
-        <p className="text-center text-sm text-slate-500 mt-6">
-          Belum punya akun? <a href="/register" className="text-blue-600 hover:underline">Daftar di sini</a>
-        </p>
+        <div>
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            className="w-full"
+            onClick={handleGuestLogin}
+            disabled={guestPending}
+          >
+            {guestPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Eye className="size-4" />
+            )}
+            {guestPending ? 'Masuk sebagai tamu...' : 'Masuk sebagai tamu'}
+          </Button>
+          <p className="mt-2 text-center text-xs text-muted-foreground">
+            Mode baca saja &middot; hanya melihat data hari ini
+          </p>
+        </div>
       </div>
-    </div>
+    </AuthShell>
   );
 }

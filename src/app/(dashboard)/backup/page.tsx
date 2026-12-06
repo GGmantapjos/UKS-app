@@ -1,28 +1,44 @@
 'use client';
 
 import { useState } from 'react';
-import { Database, DownloadCloud, AlertCircle, CheckCircle } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  CloudUpload,
+  Database,
+  Loader2,
+  ShieldCheck,
+  TabletSmartphone,
+  Users,
+} from 'lucide-react';
+
+import { PageHeader, SectionCard } from '@/components/ui/page-header';
+import { Button } from '@/components/ui/button';
 
 export default function BackupPage() {
   const [isBackingUp, setIsBackingUp] = useState(false);
-  const [result, setResult] = useState<{success?: boolean; message?: string; summary?: any} | null>(null);
+  const [result, setResult] = useState<{
+    success?: boolean;
+    message?: string;
+    summary?: any;
+  } | null>(null);
 
   const handleBackup = async () => {
     setIsBackingUp(true);
     setResult(null);
-    
+
     try {
       const response = await fetch('/api/backup', {
         method: 'POST',
       });
-      
+
       const data = await response.json();
-      
+
       if (response.ok) {
-        setResult({ 
-          success: true, 
+        setResult({
+          success: true,
           message: 'Backup berhasil dikirim ke Google Sheets.',
-          summary: data.summary 
+          summary: data.summary,
         });
       } else {
         setResult({ success: false, message: data.error || 'Terjadi kesalahan saat backup.' });
@@ -34,55 +50,101 @@ export default function BackupPage() {
     }
   };
 
+  const summary = result?.success ? result.summary : null;
+  const summaryItems = summary
+    ? [
+        { label: 'Log kunjungan', value: summary.visits || 0, icon: <TabletSmartphone className="size-4" /> },
+        { label: 'Data siswa', value: summary.students || 0, icon: <Users className="size-4" /> },
+        { label: 'Inventaris obat', value: summary.medicines || 0, icon: <Database className="size-4" /> },
+      ]
+    : [];
+
   return (
-    <div className="max-w-4xl mx-auto">
-      <div className="mb-6">
-        <h2 className="text-2xl font-bold text-slate-800">Pengaturan Backup</h2>
-        <p className="text-slate-500 mt-1">Sinkronisasi data UKS ke Google Spreadsheets</p>
-      </div>
+    <div className="mx-auto max-w-3xl">
+      <PageHeader
+        eyebrow="Pengaturan"
+        title="Backup data"
+        description="Sinkronkan data UKS ke Google Spreadsheet sebagai cadangan luar sistem."
+      />
 
-      <div className="bg-white p-8 rounded-xl shadow-sm border border-slate-100 mb-8 flex flex-col items-center text-center">
-        <div className="w-20 h-20 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mb-6">
-          <Database size={40} />
-        </div>
-        
-        <h3 className="text-xl font-bold text-slate-800 mb-2">Backup Manual ke Google Sheets</h3>
-        <p className="text-slate-500 max-w-md mx-auto mb-8">
-          Sistem akan mengumpulkan semua data kunjungan, siswa, dan obat saat ini, lalu mengirimkannya ke Google Spreadsheet yang telah dikonfigurasi.
-        </p>
+      <SectionCard className="text-center">
+        <div className="flex flex-col items-center px-2 py-4 sm:px-6">
+          <span className="grid size-16 place-items-center rounded-2xl bg-primary/10 text-primary">
+            <CloudUpload className="size-7" />
+          </span>
 
-        {result && (
-          <div className={`mb-8 p-4 rounded-lg flex flex-col w-full max-w-md text-left ${
-            result.success ? 'bg-emerald-50 border border-emerald-100' : 'bg-red-50 border border-red-100'
-          }`}>
-            <div className={`flex items-center gap-3 ${result.success ? 'text-emerald-700' : 'text-red-700'}`}>
-              {result.success ? <CheckCircle size={20} /> : <AlertCircle size={20} />}
-              <span className="font-medium text-sm">{result.message}</span>
-            </div>
-            
-            {result.success && result.summary && (
-              <div className="mt-3 pt-3 border-t border-emerald-200/50 text-emerald-800 text-sm space-y-1">
-                <p>📊 <strong>Berhasil di-backup:</strong></p>
-                <ul className="list-disc list-inside ml-1 text-emerald-700">
-                  <li>{result.summary.visits || 0} Log Kunjungan</li>
-                  <li>{result.summary.students || 0} Data Siswa</li>
-                  <li>{result.summary.medicines || 0} Inventaris Obat</li>
-                </ul>
+          <h3 className="mt-4 text-lg font-semibold text-foreground">
+            Backup manual ke Google Sheets
+          </h3>
+          <p className="mx-auto mt-1.5 max-w-md text-sm text-muted-foreground">
+            Sistem mengumpulkan seluruh data kunjungan, siswa, dan obat saat ini, lalu
+            mengirimkannya ke spreadsheet yang telah dikonfigurasi.
+          </p>
+
+          {result ? (
+            <div
+              role="status"
+              className={`mt-6 w-full rounded-xl border p-4 text-left ${
+                result.success
+                  ? 'border-success/25 bg-success/[0.06]'
+                  : 'border-destructive/25 bg-destructive/[0.06]'
+              }`}
+            >
+              <div
+                className={`flex items-start gap-2 text-sm font-medium ${
+                  result.success ? 'text-success' : 'text-destructive'
+                }`}
+              >
+                {result.success ? (
+                  <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
+                ) : (
+                  <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                )}
+                <span>{result.message}</span>
               </div>
+
+              {summary ? (
+                <div className="mt-4 grid gap-2 border-t border-success/20 pt-4 sm:grid-cols-3">
+                  {summaryItems.map((item) => (
+                    <div
+                      key={item.label}
+                      className="flex items-center gap-2.5 rounded-lg border border-border/60 bg-card px-3 py-2.5"
+                    >
+                      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-success/10 text-success">
+                        {item.icon}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="num text-sm font-semibold text-foreground">{item.value}</p>
+                        <p className="truncate text-[11px] text-muted-foreground">{item.label}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          <Button
+            type="button"
+            onClick={handleBackup}
+            disabled={isBackingUp}
+            size="lg"
+            className="mt-6"
+          >
+            {isBackingUp ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <CloudUpload className="size-4" />
             )}
-          </div>
-        )}
+            {isBackingUp ? 'Memproses backup...' : 'Mulai backup sekarang'}
+          </Button>
 
-        <button 
-          onClick={handleBackup}
-          disabled={isBackingUp}
-          className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-8 rounded-lg flex items-center gap-3 transition disabled:opacity-50 disabled:cursor-not-allowed shadow-sm border-0"
-        >
-          <DownloadCloud size={20} className={isBackingUp ? "animate-pulse" : ""} />
-          {isBackingUp ? 'Memproses Backup...' : 'Mulai Backup Sekarang'}
-        </button>
-      </div>
-
+          <p className="mt-4 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+            <ShieldCheck className="size-3.5" />
+            Proses ini tidak menghapus data apa pun dari sistem.
+          </p>
+        </div>
+      </SectionCard>
     </div>
   );
 }

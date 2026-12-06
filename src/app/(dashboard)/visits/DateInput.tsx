@@ -16,6 +16,7 @@ export default function DateInput({ paramKey, value }: { paramKey: string; value
     } else {
       params.delete(paramKey);
     }
+    params.delete('page');
     startTransition(() => {
       replace(`${pathname}?${params.toString()}`);
     });
@@ -27,7 +28,9 @@ export default function DateInput({ paramKey, value }: { paramKey: string; value
       defaultValue={value || ''}
       onChange={handleChange}
       disabled={isPending}
-      className={`rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition ${isPending ? 'opacity-60' : ''}`}
+      className={`h-10 rounded-[10px] border border-input bg-card px-3 text-sm text-foreground outline-none transition focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/25 ${
+        isPending ? 'opacity-60' : ''
+      }`}
     />
   );
 }

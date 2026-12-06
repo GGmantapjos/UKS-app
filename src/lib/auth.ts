@@ -1,7 +1,13 @@
+import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 
-export async function getUserProfile() {
+/**
+ * Request-scoped profile lookup.
+ * `cache()` dedupes the auth + profile round-trips when a layout and page
+ * (or several guards) call this during the same render pass.
+ */
+export const getUserProfile = cache(async () => {
   const supabase = await createClient()
 
   const { data: { user }, error: userError } = await supabase.auth.getUser()
@@ -27,7 +33,7 @@ export async function getUserProfile() {
   }
 
   return profile
-}
+})
 
 /**
  * Guard helper: verifies that the current user has one of the allowed roles.

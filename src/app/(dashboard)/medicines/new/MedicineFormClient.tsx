@@ -1,129 +1,129 @@
 'use client';
 
+import Link from 'next/link';
 import { useActionState } from 'react';
+import { CalendarDays, Loader2, Package, Pill, Save, Tag } from 'lucide-react';
+
 import { createMedicine } from './actions';
-import { Pill, Tag, Package, AlertCircle, Calendar, FileText } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button-styles';
+import { Field, FormError, FormFooter, FormSection, Select, textareaClass } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
 
 export function MedicineFormClient() {
   const [state, formAction, isPending] = useActionState(createMedicine, null);
 
   return (
     <form action={formAction} className="space-y-6">
-      {state?.error && (
-        <div className="p-4 bg-red-50 text-red-700 rounded-lg flex items-center gap-3 border border-red-100">
-          <AlertCircle size={20} />
-          <p>{state.error}</p>
-        </div>
-      )}
+      <FormError message={state?.error} />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="md:col-span-2">
-          <label className="block text-sm font-medium text-slate-700 mb-1 flex items-center gap-2">
-            <Pill size={16} className="text-blue-500" />
-            Nama Obat *
-          </label>
-          <input 
-            type="text" 
-            name="name" 
-            required 
-            placeholder="Contoh: Paracetamol 500mg"
-            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
+      <FormSection
+        title="Informasi obat"
+        description="Nama, kategori, dan satuan pemakaian."
+        icon={<Pill className="size-4" />}
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Nama obat" htmlFor="medicine-name" required className="sm:col-span-2">
+            <Input
+              id="medicine-name"
+              name="name"
+              type="text"
+              required
+              placeholder="Contoh: Paracetamol 500mg"
+            />
+          </Field>
 
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1 flex items-center gap-2">
-            <Tag size={16} className="text-blue-500" />
-            Kategori *
-          </label>
-          <select 
-            name="category" 
-            required 
-            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+          <Field label="Kategori" htmlFor="medicine-category" required icon={<Tag className="size-3.5" />}>
+            <Select id="medicine-category" name="category" required defaultValue="">
+              <option value="">Pilih kategori</option>
+              <option value="Obat Ringan">Obat Ringan</option>
+              <option value="Obat Keras">Obat Keras</option>
+              <option value="Peralatan Medis">Peralatan Medis</option>
+              <option value="Salep/Topikal">Salep/Topikal</option>
+              <option value="Cair/Sirup">Cair/Sirup</option>
+              <option value="Lainnya">Lainnya</option>
+            </Select>
+          </Field>
+
+          <Field label="Satuan" htmlFor="medicine-unit" required icon={<Package className="size-3.5" />}>
+            <Input
+              id="medicine-unit"
+              name="unit"
+              type="text"
+              required
+              placeholder="Contoh: Tablet, botol, strip"
+            />
+          </Field>
+
+          <Field
+            label="Tanggal kedaluwarsa"
+            htmlFor="medicine-expiry"
+            icon={<CalendarDays className="size-3.5" />}
+            hint="Boleh dikosongkan bila belum diketahui."
           >
-            <option value="">Pilih Kategori</option>
-            <option value="Obat Ringan">Obat Ringan</option>
-            <option value="Obat Keras">Obat Keras</option>
-            <option value="Peralatan Medis">Peralatan Medis</option>
-            <option value="Salep/Topikal">Salep/Topikal</option>
-            <option value="Cair/Sirup">Cair/Sirup</option>
-            <option value="Lainnya">Lainnya</option>
-          </select>
-        </div>
+            <Input id="medicine-expiry" name="expiry_date" type="date" />
+          </Field>
 
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1 flex items-center gap-2">
-            <Package size={16} className="text-blue-500" />
-            Satuan *
-          </label>
-          <input 
-            type="text" 
-            name="unit" 
-            required 
-            placeholder="Contoh: Tablet, Botol, Strip"
-            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
+          <Field label="Deskripsi / catatan" htmlFor="medicine-description">
+            <textarea
+              id="medicine-description"
+              name="description"
+              rows={3}
+              placeholder="Informasi penggunaan atau penyimpanan"
+              className={textareaClass}
+            />
+          </Field>
         </div>
+      </FormSection>
 
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">Stok Awal *</label>
-          <input 
-            type="number" 
-            name="stock" 
-            required 
-            min="0"
-            placeholder="0"
-            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
+      <FormSection
+        title="Stok awal"
+        description="Jumlah yang tersedia saat ini dan batas minimum peringatan."
+        icon={<Package className="size-4" />}
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Stok awal" htmlFor="medicine-stock" required>
+            <Input
+              id="medicine-stock"
+              name="stock"
+              type="number"
+              required
+              min="0"
+              placeholder="0"
+            />
+          </Field>
+
+          <Field
+            label="Batas minimum stok"
+            htmlFor="medicine-min"
+            required
+            hint="Peringatan muncul saat stok menyentuh angka ini."
+          >
+            <Input
+              id="medicine-min"
+              name="min_threshold"
+              type="number"
+              required
+              min="1"
+              placeholder="5"
+            />
+          </Field>
         </div>
+      </FormSection>
 
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">Batas Minimal Stok *</label>
-          <input 
-            type="number" 
-            name="min_threshold" 
-            required 
-            min="1"
-            placeholder="5"
-            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1 flex items-center gap-2">
-            <Calendar size={16} className="text-orange-500" />
-            Tanggal Kedaluwarsa
-          </label>
-          <input 
-            type="date" 
-            name="expiry_date" 
-            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
-
-        <div className="md:col-span-2">
-          <label className="block text-sm font-medium text-slate-700 mb-1 flex items-center gap-2">
-            <FileText size={16} className="text-slate-400" />
-            Deskripsi / Catatan
-          </label>
-          <textarea 
-            name="description" 
-            rows={3}
-            placeholder="Informasi penggunaan atau penyimpanan obat"
-            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
-          />
-        </div>
-      </div>
-
-      <div className="pt-4 border-t border-slate-100 flex justify-end">
-        <button 
-          type="submit" 
-          disabled={isPending}
-          className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-6 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {isPending ? 'Menyimpan...' : 'Tambah Obat'}
-        </button>
-      </div>
+      <FormFooter note="Data obat dapat diperbarui kapan saja dari halaman detail.">
+        <Link href="/medicines" className={buttonVariants({ variant: 'outline' })}>
+          Batal
+        </Link>
+        <Button type="submit" disabled={isPending}>
+          {isPending ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Save className="size-4" />
+          )}
+          {isPending ? 'Menyimpan...' : 'Simpan obat'}
+        </Button>
+      </FormFooter>
     </form>
   );
 }

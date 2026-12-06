@@ -1,15 +1,36 @@
-import { getUserProfile } from '@/lib/auth';
-import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { formatWIB as format } from '@/lib/wib';
 import { id as localeId } from 'date-fns/locale';
-import Link from 'next/link';
-import { User, Activity, FileText, Pill, Heart } from 'lucide-react';
+import {
+  Activity,
+  AlertTriangle,
+  CalendarDays,
+  ClipboardList,
+  Droplet,
+  FileText,
+  Pill,
+  Stethoscope,
+  UserRound,
+} from 'lucide-react';
+
+import { getUserProfile } from '@/lib/auth';
+import { createClient } from '@/lib/supabase/server';
+import { PageHeader, SectionCard, EmptyState } from '@/components/ui/page-header';
+import { Badge } from '@/components/ui/badge';
 import LinkStudentForm from './LinkStudentForm';
+
+const statusMeta: Record<
+  string,
+  { label: string; variant: 'success' | 'warning' | 'destructive' | 'neutral' }
+> = {
+  handled: { label: 'Selesai', variant: 'success' },
+  pending: { label: 'Dirawat', variant: 'warning' },
+  referred: { label: 'Dirujuk', variant: 'destructive' },
+};
 
 export default async function SiswaPortal() {
   const profile = await getUserProfile();
-  
+
   // Only allow siswa role
   if (profile.role !== 'siswa') {
     redirect('/dashboard');
@@ -24,177 +45,240 @@ export default async function SiswaPortal() {
     .eq('user_id', profile.id)
     .single();
 
-  // If no linked student, studentData will be null — handled below with "Data Belum Terhubung" UI
-
   // Fetch visit history for this student if found
   let visits: any[] = [];
   let visitMeds: any[] = [];
-  
+
   if (studentData) {
     const { data: v } = await supabase
       .from('visits')
-      .select(`
+      .select(
+        `
         id, visit_date, complaint, diagnosis, action_taken, status,
         handled_by ( full_name )
-      `)
+      `
+      )
       .eq('student_id', studentData.id)
       .order('visit_date', { ascending: false });
     visits = v || [];
 
     const { data: vm } = await supabase
       .from('visit_medicines')
-      .select(`
+      .select(
+        `
         id, quantity_used,
         visits!inner(visit_date, student_id),
         medicines(name)
-      `)
+      `
+      )
       .eq('visits.student_id', studentData.id);
     visitMeds = vm || [];
   }
 
+  const firstName = (profile.full_name || 'Siswa').trim().split(/\s+/)[0];
+  const initials = (studentData?.name || profile.full_name || 'S')
+    .trim()
+    .charAt(0)
+    .toUpperCase();
+  const lastVisit = visits[0];
+
   return (
     <div>
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h2 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
-            <Heart size={24} className="text-rose-500" /> Portal Siswa
-          </h2>
-          <p className="text-slate-500 mt-1">Selamat datang, {profile.full_name}</p>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Portal Siswa"
+        title={`Halo, ${firstName}`}
+        description="Ringkasan kesehatan dan riwayat layanan UKS Anda."
+      />
 
       {!studentData ? (
-        <div className="py-12">
-          <LinkStudentForm />
-        </div>
+        <LinkStudentForm />
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Profile Card */}
-          <div className="space-y-6">
-            <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
-              <div className="flex items-center gap-4 mb-6 pb-6 border-b border-slate-100">
-                <div className="h-16 w-16 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center">
-                  <User size={32} />
-                </div>
-                <div>
-                  <h3 className="text-lg font-bold text-slate-800">{studentData.name}</h3>
-                  <p className="text-slate-500">{studentData.nisn} • Kelas {studentData.class}</p>
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <p className="text-sm text-slate-500 mb-1">Golongan Darah</p>
-                    <p className="font-medium text-slate-800">{studentData.blood_type || '-'}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-slate-500 mb-1">Jenis Kelamin</p>
-                    <p className="font-medium text-slate-800">{studentData.gender === 'L' ? 'Laki-laki' : 'Perempuan'}</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
-              <h4 className="font-semibold text-slate-800 mb-4 flex items-center gap-2">
-                <Activity size={18} className="text-rose-600" /> Info Medis Saya
-              </h4>
-              <div className="space-y-4">
-                <div>
-                  <p className="text-sm text-slate-500 mb-1">Alergi</p>
-                  <div className="bg-red-50 text-red-700 px-3 py-2 rounded-lg text-sm">
-                    {studentData.allergies || 'Tidak ada catatan alergi'}
-                  </div>
-                </div>
-                <div>
-                  <p className="text-sm text-slate-500 mb-1">Riwayat Penyakit</p>
-                  <p className="text-sm text-slate-800 bg-slate-50 p-3 rounded-lg border border-slate-100">
-                    {studentData.medical_history || '-'}
+        <div className="grid gap-4 lg:grid-cols-3">
+          <div className="space-y-4">
+            <SectionCard flush>
+              <div className="flex items-center gap-4 p-5">
+                <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-primary/10 text-lg font-semibold text-primary">
+                  {initials}
+                </span>
+                <div className="min-w-0">
+                  <h2 className="truncate text-base font-semibold text-foreground">
+                    {studentData.name}
+                  </h2>
+                  <p className="num mt-0.5 text-xs text-muted-foreground">
+                    {studentData.nisn} &middot; Kelas {studentData.class}
                   </p>
                 </div>
               </div>
-            </div>
+              <dl className="grid grid-cols-2 divide-x divide-border/70 border-t border-border/70">
+                <div className="flex items-center gap-2.5 p-4">
+                  <Droplet className="size-4 text-destructive" />
+                  <div>
+                    <dt className="text-[10px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+                      Gol. Darah
+                    </dt>
+                    <dd className="text-sm font-medium text-foreground">
+                      {studentData.blood_type || '-'}
+                    </dd>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2.5 p-4">
+                  <UserRound className="size-4 text-info" />
+                  <div>
+                    <dt className="text-[10px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+                      Gender
+                    </dt>
+                    <dd className="text-sm font-medium text-foreground">
+                      {studentData.gender === 'L'
+                        ? 'Laki-laki'
+                        : studentData.gender === 'P'
+                          ? 'Perempuan'
+                          : '-'}
+                    </dd>
+                  </div>
+                </div>
+              </dl>
+            </SectionCard>
 
-            {/* Medicines History */}
-            <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
-              <h4 className="font-semibold text-slate-800 mb-4 flex items-center gap-2">
-                <Pill size={18} className="text-emerald-600" /> Riwayat Obat
-              </h4>
-              <div className="space-y-3">
-                {visitMeds.length > 0 ? (
-                  visitMeds.map((vm: any) => (
-                    <div key={vm.id} className="flex justify-between items-center text-sm border-b border-slate-50 last:border-0 pb-2 last:pb-0">
-                      <div>
-                        <p className="font-medium text-slate-800">{vm.medicines?.name}</p>
-                        <p className="text-xs text-slate-500">
-                          {format(new Date(vm.visits.visit_date), 'dd MMM yyyy', { locale: localeId })}
+            <SectionCard title="Info medis" description="Catatan penting dari petugas UKS">
+              <div className="space-y-4">
+                <div>
+                  <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+                    <AlertTriangle className="size-3.5" />
+                    Alergi
+                  </p>
+                  {studentData.allergies ? (
+                    <div className="rounded-lg border border-destructive/20 bg-destructive/[0.05] px-3 py-2 text-sm text-destructive">
+                      {studentData.allergies}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">Tidak ada catatan alergi.</p>
+                  )}
+                </div>
+                <div>
+                  <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+                    <Stethoscope className="size-3.5" />
+                    Riwayat penyakit
+                  </p>
+                  <p className="text-sm text-foreground">
+                    {studentData.medical_history || (
+                      <span className="text-muted-foreground">Belum ada catatan.</span>
+                    )}
+                  </p>
+                </div>
+              </div>
+            </SectionCard>
+
+            <SectionCard
+              title="Riwayat obat"
+              description={`${visitMeds.length} catatan pemakaian`}
+              bodyClassName="p-0"
+            >
+              {visitMeds.length === 0 ? (
+                <EmptyState
+                  icon={<Pill className="size-5" />}
+                  title="Belum ada riwayat obat"
+                  description="Obat yang diberikan petugas UKS akan tercatat di sini."
+                />
+              ) : (
+                <ul className="divide-y divide-border/60">
+                  {visitMeds.map((vm: any) => (
+                    <li key={vm.id} className="flex items-center gap-3 px-5 py-3">
+                      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-success/10 text-success">
+                        <Pill className="size-4" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-foreground">
+                          {vm.medicines?.name}
+                        </p>
+                        <p className="num text-xs text-muted-foreground">
+                          {format(new Date(vm.visits?.visit_date), 'dd MMM yyyy', {
+                            locale: localeId,
+                          })}
                         </p>
                       </div>
-                      <span className="bg-emerald-50 text-emerald-700 px-2 py-1 rounded-md font-medium">
-                        {vm.quantity_used}
-                      </span>
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-sm text-slate-500 italic text-center py-4 bg-slate-50 rounded-lg">Belum ada riwayat obat</p>
-                )}
-              </div>
-            </div>
+                      <Badge variant="success">{vm.quantity_used}x</Badge>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </SectionCard>
           </div>
 
-          {/* Visit History */}
           <div className="lg:col-span-2">
-            <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 h-full">
-              <div className="flex justify-between items-center mb-6">
-                <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-                  <FileText size={20} className="text-rose-600" /> Riwayat Kunjungan UKS
-                </h3>
-                <span className="bg-rose-50 text-rose-700 px-3 py-1 rounded-full text-sm font-semibold">
-                  {visits.length} Kunjungan
-                </span>
-              </div>
-
-              <div className="space-y-6">
-                {visits.length > 0 ? (
-                  visits.map((visit: any) => (
-                    <div key={visit.id} className="relative pl-6 border-l-2 border-slate-200 pb-6 last:pb-0">
-                      <div className="absolute w-3 h-3 bg-rose-500 rounded-full left-[-7px] top-1.5 ring-4 ring-white" />
-                      <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
-                        <div className="flex justify-between items-start mb-2">
-                          <span className="text-sm font-medium text-rose-600">
-                            {format(new Date(visit.visit_date), 'dd MMM yyyy, HH:mm', { locale: localeId })}
-                          </span>
-                          <span className={`text-xs px-2 py-1 rounded-full ${
-                            visit.status === 'handled' ? 'bg-emerald-100 text-emerald-700' :
-                            visit.status === 'pending' ? 'bg-orange-100 text-orange-700' :
-                            'bg-slate-200 text-slate-700'
-                          }`}>
-                            {visit.status === 'handled' ? 'Selesai' : 
-                             visit.status === 'pending' ? 'Dirawat' : 'Dirujuk'}
-                          </span>
+            <SectionCard
+              title="Riwayat kunjungan"
+              description={`${visits.length} kunjungan tercatat${
+                lastVisit
+                  ? ` · terakhir ${format(new Date(lastVisit.visit_date), 'dd MMM yyyy', {
+                      locale: localeId,
+                    })}`
+                  : ''
+              }`}
+            >
+              {visits.length === 0 ? (
+                <EmptyState
+                  icon={<FileText className="size-5" />}
+                  title="Belum ada kunjungan"
+                  description="Anda belum memiliki riwayat kunjungan ke UKS."
+                />
+              ) : (
+                <ol className="relative space-y-3 before:absolute before:top-2 before:bottom-2 before:left-[6px] before:w-px before:bg-border">
+                  {visits.map((visit: any) => {
+                    const meta = statusMeta[visit.status] ?? {
+                      label: visit.status || '-',
+                      variant: 'neutral' as const,
+                    };
+                    return (
+                      <li key={visit.id} className="relative pl-6">
+                        <span className="absolute top-[7px] left-0 size-3.5 rounded-full border-2 border-card bg-primary ring-1 ring-primary/30" />
+                        <div className="rounded-xl border border-border/70 bg-muted/30 p-4 transition-colors hover:border-primary/30 hover:bg-card">
+                          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                            <span className="num inline-flex items-center gap-1.5 text-xs font-medium text-primary">
+                              <CalendarDays className="size-3.5" />
+                              {format(new Date(visit.visit_date), 'dd MMM yyyy, HH:mm', {
+                                locale: localeId,
+                              })}
+                            </span>
+                            <Badge variant={meta.variant}>{meta.label}</Badge>
+                          </div>
+                          <h4 className="text-sm font-semibold text-foreground">
+                            {visit.complaint}
+                          </h4>
+                          {visit.diagnosis ? (
+                            <p className="mt-1 text-sm text-muted-foreground">
+                              <span className="font-medium text-foreground">Diagnosis:</span>{' '}
+                              {visit.diagnosis}
+                            </p>
+                          ) : null}
+                          {visit.action_taken ? (
+                            <p className="mt-0.5 text-sm text-muted-foreground">
+                              <span className="font-medium text-foreground">Tindakan:</span>{' '}
+                              {visit.action_taken}
+                            </p>
+                          ) : null}
+                          {visit.handled_by?.full_name ? (
+                            <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+                              <Activity className="size-3" />
+                              Ditangani oleh {visit.handled_by.full_name}
+                            </p>
+                          ) : null}
                         </div>
-                        <h4 className="font-semibold text-slate-800 mb-1">{visit.complaint}</h4>
-                        {visit.diagnosis && (
-                          <p className="text-sm text-slate-600 mb-1"><span className="font-medium">Diagnosis:</span> {visit.diagnosis}</p>
-                        )}
-                        {visit.action_taken && (
-                          <p className="text-sm text-slate-600"><span className="font-medium">Tindakan:</span> {visit.action_taken}</p>
-                        )}
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <div className="text-center py-12 text-slate-500">
-                    <FileText size={48} className="mx-auto text-slate-300 mb-4" />
-                    <p>Anda belum memiliki riwayat kunjungan ke UKS.</p>
-                  </div>
-                )}
-              </div>
-            </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </SectionCard>
           </div>
         </div>
       )}
+
+      {!studentData ? (
+        <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+          <ClipboardList className="size-3.5" />
+          Hubungkan data siswa untuk melihat riwayat kunjungan dan obat.
+        </p>
+      ) : null}
     </div>
   );
 }

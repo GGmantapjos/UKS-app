@@ -15,6 +15,7 @@ interface Notification {
 interface NotificationBellProps {
   initialCount: number;
   initialNotifications: Notification[];
+  onDark?: boolean;
 }
 
 const typeIcons: Record<string, React.ReactNode> = {
@@ -24,7 +25,7 @@ const typeIcons: Record<string, React.ReactNode> = {
   info: <AlertTriangle size={16} className="text-slate-500" />,
 };
 
-export default function NotificationBell({ initialCount, initialNotifications }: NotificationBellProps) {
+export default function NotificationBell({ initialCount, initialNotifications, onDark = false }: NotificationBellProps) {
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>(initialNotifications);
   const [unreadCount, setUnreadCount] = useState(initialCount);
@@ -70,7 +71,7 @@ export default function NotificationBell({ initialCount, initialNotifications }:
     <div className="relative">
       <button
         onClick={() => setOpen(!open)}
-        className="relative p-2 rounded-lg hover:bg-slate-100 text-slate-500 transition"
+        className={`relative p-2 rounded-lg transition ${onDark ? 'text-slate-300 hover:bg-white/10 hover:text-white' : 'text-slate-500 hover:bg-slate-100'}`}
         aria-label="Notifications"
       >
         <Bell size={20} />

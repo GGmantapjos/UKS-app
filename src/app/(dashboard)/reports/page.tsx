@@ -1,9 +1,22 @@
 'use client';
 
 import { useState } from 'react';
-import { FileText, Download, Loader2 } from 'lucide-react';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import {
+  Activity,
+  AlertTriangle,
+  CalendarRange,
+  CheckCircle2,
+  Clock,
+  Download,
+  FileText,
+  Loader2,
+} from 'lucide-react';
+
+import { PageHeader, SectionCard } from '@/components/ui/page-header';
+import { StatCard } from '@/components/ui/stat-card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Field, Select } from '@/components/ui/form';
 
 const MONTH_NAMES = [
   'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -16,18 +29,26 @@ export default function ReportsPage() {
   const [year, setYear] = useState(now.getFullYear());
   const [isGenerating, setIsGenerating] = useState(false);
   const [preview, setPreview] = useState<any>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const generateReport = async () => {
     setIsGenerating(true);
     setPreview(null);
+    setError(null);
 
     try {
       const res = await fetch(`/api/reports?month=${month}&year=${year}`);
       const data = await res.json();
 
-      if (!res.ok) throw new Error(data.error);
+      if (!res.ok) throw new Error(data.error || 'Gagal membuat laporan');
 
       setPreview(data);
+
+      // Load PDF libraries on demand so the page stays light until export.
+      const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+        import('jspdf'),
+        import('jspdf-autotable'),
+      ]);
 
       // Generate PDF
       const doc = new jsPDF();
@@ -42,7 +63,7 @@ export default function ReportsPage() {
       doc.text(`Periode: ${monthName} ${year}`, 105, 28, { align: 'center' });
 
       // Separator line
-      doc.setDrawColor(59, 130, 246);
+      doc.setDrawColor(13, 148, 136);
       doc.setLineWidth(0.5);
       doc.line(14, 33, 196, 33);
 
@@ -74,7 +95,7 @@ export default function ReportsPage() {
             c.count,
           ]),
           theme: 'striped',
-          headStyles: { fillColor: [59, 130, 246] },
+          headStyles: { fillColor: [13, 148, 136] },
           styles: { fontSize: 9 },
           margin: { left: 14, right: 14 },
         });
@@ -100,7 +121,7 @@ export default function ReportsPage() {
           v.status === 'handled' ? 'Selesai' : v.status === 'referred' ? 'Dirujuk' : 'Dirawat',
         ]),
         theme: 'striped',
-        headStyles: { fillColor: [59, 130, 246] },
+        headStyles: { fillColor: [13, 148, 136] },
         styles: { fontSize: 8, cellPadding: 2 },
         columnStyles: {
           0: { cellWidth: 10 },
@@ -127,103 +148,157 @@ export default function ReportsPage() {
       doc.save(`Laporan_UKS_${monthName}_${year}.pdf`);
     } catch (err: any) {
       console.error('Report error:', err);
+      setError(err?.message || 'Terjadi kesalahan saat membuat laporan.');
     } finally {
       setIsGenerating(false);
     }
   };
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <div className="mb-6">
-        <h2 className="text-2xl font-bold text-slate-800">Laporan Bulanan</h2>
-        <p className="text-slate-500 mt-1">Export rekap kunjungan per bulan ke format PDF</p>
-      </div>
+    <div>
+      <PageHeader
+        eyebrow="Laporan"
+        title="Laporan bulanan"
+        description="Rekap kunjungan per bulan, siap diunduh sebagai PDF untuk arsip sekolah."
+      />
 
-      <div className="bg-white p-8 rounded-xl shadow-sm border border-slate-100 mb-8">
-        <div className="flex flex-col sm:flex-row gap-4 items-end mb-8">
-          <div className="flex-1">
-            <label className="block text-sm font-medium text-slate-700 mb-1">Bulan</label>
-            <select
-              value={month}
-              onChange={(e) => setMonth(Number(e.target.value))}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              {MONTH_NAMES.map((name, i) => (
-                <option key={i} value={i + 1}>{name}</option>
-              ))}
-            </select>
-          </div>
-          <div className="flex-1">
-            <label className="block text-sm font-medium text-slate-700 mb-1">Tahun</label>
-            <select
-              value={year}
-              onChange={(e) => setYear(Number(e.target.value))}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              {[2024, 2025, 2026, 2027].map(y => (
-                <option key={y} value={y}>{y}</option>
-              ))}
-            </select>
-          </div>
-          <button
-            onClick={generateReport}
-            disabled={isGenerating}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-6 rounded-lg flex items-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed shadow-sm border-0 whitespace-nowrap"
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div className="lg:col-span-1">
+          <SectionCard
+            title="Periode laporan"
+            description="Pilih bulan dan tahun yang ingin diekspor."
           >
-            {isGenerating ? (
-              <><Loader2 size={18} className="animate-spin" /> Generating...</>
-            ) : (
-              <><Download size={18} /> Download PDF</>
-            )}
-          </button>
+            <div className="space-y-4">
+              <Field label="Bulan" htmlFor="report-month" icon={<CalendarRange className="size-3.5" />}>
+                <Select
+                  id="report-month"
+                  value={month}
+                  onChange={(e) => setMonth(Number(e.target.value))}
+                >
+                  {MONTH_NAMES.map((name, i) => (
+                    <option key={i} value={i + 1}>{name}</option>
+                  ))}
+                </Select>
+              </Field>
+
+              <Field label="Tahun" htmlFor="report-year">
+                <Select
+                  id="report-year"
+                  value={year}
+                  onChange={(e) => setYear(Number(e.target.value))}
+                >
+                  {[2024, 2025, 2026, 2027].map((y) => (
+                    <option key={y} value={y}>{y}</option>
+                  ))}
+                </Select>
+              </Field>
+
+              <Button
+                type="button"
+                onClick={generateReport}
+                disabled={isGenerating}
+                className="w-full"
+              >
+                {isGenerating ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Download className="size-4" />
+                )}
+                {isGenerating ? 'Membuat PDF...' : 'Unduh PDF'}
+              </Button>
+
+              <p className="text-xs text-muted-foreground">
+                PDF berisi ringkasan, keluhan terbanyak, dan detail seluruh kunjungan pada periode terpilih.
+              </p>
+            </div>
+          </SectionCard>
         </div>
 
-        {/* Preview section */}
-        {preview && (
-          <div className="border-t border-slate-100 pt-6">
-            <h3 className="font-bold text-slate-800 mb-4 flex items-center gap-2">
-              <FileText size={18} className="text-blue-600" />
-              Preview: {MONTH_NAMES[preview.month - 1]} {preview.year}
-            </h3>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-              <div className="bg-blue-50 p-4 rounded-lg text-center">
-                <p className="text-2xl font-bold text-blue-700">{preview.summary.totalVisits}</p>
-                <p className="text-xs text-blue-600 mt-1">Total Kunjungan</p>
-              </div>
-              <div className="bg-emerald-50 p-4 rounded-lg text-center">
-                <p className="text-2xl font-bold text-emerald-700">{preview.summary.handledCount}</p>
-                <p className="text-xs text-emerald-600 mt-1">Tertangani</p>
-              </div>
-              <div className="bg-orange-50 p-4 rounded-lg text-center">
-                <p className="text-2xl font-bold text-orange-700">{preview.summary.referredCount}</p>
-                <p className="text-xs text-orange-600 mt-1">Dirujuk</p>
-              </div>
-              <div className="bg-slate-50 p-4 rounded-lg text-center">
-                <p className="text-2xl font-bold text-slate-700">{preview.summary.pendingCount}</p>
-                <p className="text-xs text-slate-600 mt-1">Pending</p>
-              </div>
+        <div className="space-y-4 lg:col-span-2">
+          {error ? (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-xl border border-destructive/25 bg-destructive/[0.06] px-3 py-2.5 text-sm text-destructive"
+            >
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+              <span>{error}</span>
             </div>
+          ) : null}
 
-            {preview.topComplaints.length > 0 && (
-              <div className="mb-6">
-                <h4 className="text-sm font-semibold text-slate-700 mb-2">Keluhan Terbanyak</h4>
-                <div className="space-y-2">
-                  {preview.topComplaints.map((c: any, i: number) => (
-                    <div key={i} className="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-lg">
-                      <span className="text-sm text-slate-700">{c.complaint}</span>
-                      <span className="bg-blue-100 text-blue-700 text-xs font-bold px-2 py-1 rounded-full">{c.count}x</span>
-                    </div>
-                  ))}
+          {preview ? (
+            <>
+              <div className="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <StatCard
+                  label="Total Kunjungan"
+                  value={preview.summary.totalVisits}
+                  icon={<Activity className="size-4" />}
+                  tone="primary"
+                />
+                <StatCard
+                  label="Tertangani"
+                  value={preview.summary.handledCount}
+                  icon={<CheckCircle2 className="size-4" />}
+                  tone="success"
+                />
+                <StatCard
+                  label="Dirujuk"
+                  value={preview.summary.referredCount}
+                  icon={<AlertTriangle className="size-4" />}
+                  tone="danger"
+                />
+                <StatCard
+                  label="Dirawat"
+                  value={preview.summary.pendingCount}
+                  icon={<Clock className="size-4" />}
+                  tone="warning"
+                />
+              </div>
+
+              {preview.topComplaints.length > 0 ? (
+                <SectionCard
+                  title="Keluhan terbanyak"
+                  description={`${MONTH_NAMES[preview.month - 1]} ${preview.year}`}
+                >
+                  <ol className="space-y-2">
+                    {preview.topComplaints.map((c: any, i: number) => (
+                      <li
+                        key={i}
+                        className="flex items-center gap-3 rounded-lg border border-border/60 bg-muted/30 px-3 py-2"
+                      >
+                        <span className="num grid size-6 shrink-0 place-items-center rounded-md bg-card text-xs font-semibold text-muted-foreground">
+                          {i + 1}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate text-sm text-foreground">
+                          {c.complaint}
+                        </span>
+                        <Badge variant="primarySoft">{c.count}x</Badge>
+                      </li>
+                    ))}
+                  </ol>
+                </SectionCard>
+              ) : null}
+
+              <div className="flex items-center gap-2 rounded-xl border border-success/25 bg-success/[0.06] px-3 py-2.5 text-sm text-success">
+                <CheckCircle2 className="size-4 shrink-0" />
+                <span>PDF berhasil dibuat dan otomatis tersimpan di folder Downloads.</span>
+              </div>
+            </>
+          ) : (
+            <SectionCard flush>
+              <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
+                <span className="grid size-12 place-items-center rounded-2xl bg-muted text-muted-foreground">
+                  <FileText className="size-5" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-foreground">Belum ada laporan</p>
+                  <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
+                    Pilih periode lalu tekan <span className="font-medium text-foreground">Unduh PDF</span> untuk melihat ringkasan di sini.
+                  </p>
                 </div>
               </div>
-            )}
-
-            <p className="text-sm text-slate-500 italic text-center">
-              ✅ PDF telah ter-download otomatis ke folder Downloads Anda.
-            </p>
-          </div>
-        )}
+            </SectionCard>
+          )}
+        </div>
       </div>
     </div>
   );

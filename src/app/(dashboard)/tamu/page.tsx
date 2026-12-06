@@ -1,10 +1,25 @@
+import { Activity, Clock, Eye, Lock, Users } from 'lucide-react';
+import { id as localeId } from 'date-fns/locale';
+
 import { getUserProfile } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { redirect } from 'next/navigation';
-import { formatWIB as format, startOfDayWIB as startOfDay, endOfDayWIB as endOfDay } from '@/lib/wib';
-import { id as localeId } from 'date-fns/locale';
-import { Eye, Activity, Users, Clock } from 'lucide-react';
+import {
+  formatWIB as format,
+  startOfDayWIB as startOfDay,
+  endOfDayWIB as endOfDay,
+} from '@/lib/wib';
+import { PageHeader, SectionCard } from '@/components/ui/page-header';
+import { StatCard } from '@/components/ui/stat-card';
+import { Badge } from '@/components/ui/badge';
+import { DataTable, type Row } from '@/components/data-table';
+
+const statusMeta: Record<string, { label: string; variant: 'success' | 'warning' | 'danger' }> = {
+  handled: { label: 'Selesai', variant: 'success' },
+  pending: { label: 'Dirawat', variant: 'warning' },
+  referred: { label: 'Dirujuk', variant: 'danger' },
+};
 
 export default async function TamuPage() {
   const profile = await getUserProfile();
@@ -21,10 +36,12 @@ export default async function TamuPage() {
   // Fetch today's visits only (RLS allows tamu to read today's visits)
   const { data: todayVisits } = await supabase
     .from('visits')
-    .select(`
+    .select(
+      `
       id, visit_date, complaint, status,
       students ( name, class )
-    `)
+    `
+    )
     .gte('visit_date', todayStart)
     .lte('visit_date', todayEnd)
     .order('visit_date', { ascending: false });
@@ -36,104 +53,106 @@ export default async function TamuPage() {
     .select('*', { count: 'exact', head: true });
 
   const todayCount = todayVisits?.length || 0;
-  const pendingToday = todayVisits?.filter(v => v.status === 'pending').length || 0;
-  const handledToday = todayVisits?.filter(v => v.status === 'handled').length || 0;
+  const pendingToday = todayVisits?.filter((v) => v.status === 'pending').length || 0;
+  const handledToday = todayVisits?.filter((v) => v.status === 'handled').length || 0;
+
+  const rows: Row[] = (todayVisits || []).map((visit: any) => {
+    const student = visit.students as any;
+    const meta = statusMeta[visit.status] ?? {
+      label: visit.status || '-',
+      variant: 'neutral' as const,
+    };
+    return {
+      id: visit.id,
+      time: {
+        value: format(new Date(visit.visit_date), 'HH:mm', { locale: localeId }),
+        sub: 'WIB',
+        mono: true,
+      },
+      student: {
+        value: student?.name || 'Tidak diketahui',
+        sub: student?.class ? `Kelas ${student.class}` : undefined,
+        strong: true,
+      },
+      complaint: visit.complaint || null,
+      status: { value: meta.label, badge: meta.variant },
+    };
+  });
 
   return (
     <div>
-      <div className="mb-6">
-        <h2 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
-          <Eye size={24} className="text-amber-500" /> Mode Tamu
-        </h2>
-        <p className="text-slate-500 mt-1">
-          Anda melihat data hari ini ({format(new Date(), 'EEEE, dd MMMM yyyy', { locale: localeId })}) dalam mode baca saja.
+      <PageHeader
+        eyebrow="Mode Tamu"
+        title="Pantauan hari ini"
+        description={`Data kunjungan UKS untuk ${format(new Date(), 'EEEE, dd MMMM yyyy', {
+          locale: localeId,
+        })}. Mode baca saja.`}
+        actions={
+          <Badge variant="warning" className="h-7 px-3">
+            <Eye className="size-3.5" />
+            Hanya hari ini
+          </Badge>
+        }
+      />
+
+      <div className="stagger grid gap-3 sm:grid-cols-3">
+        <StatCard
+          label="Kunjungan Hari Ini"
+          value={todayCount}
+          icon={<Activity className="size-4" />}
+          hint="Total kunjungan yang tercatat"
+          tone="primary"
+        />
+        <StatCard
+          label="Sedang Dirawat"
+          value={pendingToday}
+          icon={<Clock className="size-4" />}
+          hint="Menunggu tindak lanjut petugas"
+          tone="warning"
+        />
+        <StatCard
+          label="Total Siswa"
+          value={totalStudents || 0}
+          icon={<Users className="size-4" />}
+          hint={`${handledToday} kunjungan selesai hari ini`}
+          tone="neutral"
+        />
+      </div>
+
+      <div className="mt-4">
+        <SectionCard
+          title="Log kunjungan hari ini"
+          description="Diperbarui secara otomatis dari data UKS"
+          bodyClassName="p-0"
+          flush
+        >
+          <DataTable
+            rows={rows}
+            plain
+            mobilePrimary="student"
+            searchPlaceholder="Cari siswa atau keluhan..."
+            pageSize={10}
+            emptyTitle="Belum ada kunjungan hari ini"
+            emptyDescription="Kunjungan yang dicatat petugas UKS hari ini akan muncul di sini."
+            pageSizeOptions={[10]}
+            columns={[
+              { key: 'time', header: 'Waktu', width: '90px' },
+              { key: 'student', header: 'Siswa' },
+              { key: 'complaint', header: 'Keluhan Utama' },
+              { key: 'status', header: 'Status', width: '110px' },
+            ]}
+          />
+        </SectionCard>
+      </div>
+
+      <div className="mt-4 flex items-start gap-3 rounded-[var(--radius)] border border-warning/25 bg-warning/[0.06] p-4">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-warning/20 text-warning-foreground dark:text-warning">
+          <Lock className="size-4" />
+        </span>
+        <p className="text-sm text-muted-foreground">
+          Mode tamu hanya dapat melihat data hari ini. Untuk akses lengkap, silakan masuk
+          dengan akun petugas UKS.
         </p>
-      </div>
-
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between">
-          <div>
-            <h3 className="text-sm font-medium text-slate-500">Kunjungan Hari Ini</h3>
-            <p className="text-2xl font-bold text-amber-600 mt-2">{todayCount}</p>
-          </div>
-          <div className="p-3 bg-amber-50 text-amber-600 rounded-lg">
-            <Activity size={24} />
-          </div>
-        </div>
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between">
-          <div>
-            <h3 className="text-sm font-medium text-slate-500">Sedang Dirawat</h3>
-            <p className="text-2xl font-bold text-orange-600 mt-2">{pendingToday}</p>
-          </div>
-          <div className="p-3 bg-orange-50 text-orange-600 rounded-lg">
-            <Clock size={24} />
-          </div>
-        </div>
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between">
-          <div>
-            <h3 className="text-sm font-medium text-slate-500">Total Siswa Terdaftar</h3>
-            <p className="text-2xl font-bold text-slate-700 mt-2">{totalStudents || 0}</p>
-          </div>
-          <div className="p-3 bg-slate-50 text-slate-600 rounded-lg">
-            <Users size={24} />
-          </div>
-        </div>
-      </div>
-
-      {/* Today's Visits */}
-      <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
-        <div className="p-4 border-b border-slate-100 bg-amber-50">
-          <h3 className="font-semibold text-amber-800">📋 Log Kunjungan UKS Hari Ini</h3>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-slate-50 text-slate-600 text-sm border-b border-slate-100">
-                <th className="px-6 py-4 font-medium">Waktu</th>
-                <th className="px-6 py-4 font-medium">Siswa</th>
-                <th className="px-6 py-4 font-medium">Keluhan</th>
-                <th className="px-6 py-4 font-medium">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {todayVisits && todayVisits.length > 0 ? (
-                todayVisits.map((visit: any) => (
-                  <tr key={visit.id} className="border-b border-slate-50 hover:bg-slate-50/50 transition">
-                    <td className="px-6 py-4 text-sm text-slate-600">
-                      {format(new Date(visit.visit_date), 'HH:mm', { locale: localeId })}
-                    </td>
-                    <td className="px-6 py-4">
-                      <p className="font-medium text-slate-800">{(visit.students as any)?.name}</p>
-                      <p className="text-xs text-slate-500">Kelas {(visit.students as any)?.class}</p>
-                    </td>
-                    <td className="px-6 py-4 text-sm text-slate-800">{visit.complaint}</td>
-                    <td className="px-6 py-4">
-                      <span className={`text-xs px-2 py-1 rounded-full font-medium ${
-                        visit.status === 'handled' ? 'bg-emerald-100 text-emerald-700' :
-                        visit.status === 'pending' ? 'bg-orange-100 text-orange-700' :
-                        'bg-slate-100 text-slate-700'
-                      }`}>
-                        {visit.status === 'handled' ? 'Selesai' : 
-                         visit.status === 'pending' ? 'Dirawat' : 'Dirujuk'}
-                      </span>
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={4} className="px-6 py-8 text-center text-slate-500">
-                    Belum ada kunjungan hari ini.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div className="mt-6 p-4 bg-amber-50 border border-amber-200 rounded-xl text-sm text-amber-700 text-center">
-        🔒 Mode tamu hanya bisa melihat data hari ini. Untuk akses lengkap, silakan login dengan akun petugas.
       </div>
     </div>
   );

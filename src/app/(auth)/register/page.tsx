@@ -1,71 +1,93 @@
 'use client';
 
 import { useActionState } from 'react';
-import { register } from './actions';
 import Link from 'next/link';
+import { AlertCircle, Loader2, UserPlus } from 'lucide-react';
+
+import { register } from './actions';
+import { AuthShell } from '@/components/auth/AuthShell';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 export default function RegisterPage() {
   const [state, formAction, isPending] = useActionState(register, null);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50">
-      <div className="w-full max-w-md p-8 bg-white rounded-xl shadow-sm border border-slate-100">
-        <h2 className="text-2xl font-bold text-center text-slate-800 mb-2">Register</h2>
-        <p className="text-center text-slate-500 mb-8">Daftar Akun Baru (Siswa)</p>
-        
-        {state?.error && (
-          <div className="mb-4 p-3 bg-red-50 text-red-600 text-sm rounded-lg border border-red-100">
-            {state.error}
+    <AuthShell
+      eyebrow="Akun Baru"
+      title="Buat akun siswa"
+      description="Daftar untuk mengakses portal kesehatan siswa."
+      footer={
+        <>
+          Sudah punya akun?{' '}
+          <Link href="/login" className="font-medium text-primary hover:underline">
+            Masuk di sini
+          </Link>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {state?.error ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-xl border border-destructive/25 bg-destructive/[0.06] px-3 py-2.5 text-sm text-destructive"
+          >
+            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            <span>{state.error}</span>
           </div>
-        )}
+        ) : null}
 
         <form action={formAction} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1" htmlFor="full_name">Nama Lengkap</label>
-            <input 
+          <div className="space-y-1.5">
+            <label htmlFor="full_name" className="text-sm font-medium text-foreground">
+              Nama lengkap
+            </label>
+            <Input
               id="full_name"
               name="full_name"
-              type="text" 
+              type="text"
+              autoComplete="name"
               required
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" 
-              placeholder="Budi Santoso" 
+              placeholder="Nama lengkap siswa"
             />
           </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1" htmlFor="email">Email</label>
-            <input 
+          <div className="space-y-1.5">
+            <label htmlFor="email" className="text-sm font-medium text-foreground">
+              Email
+            </label>
+            <Input
               id="email"
               name="email"
-              type="email" 
+              type="email"
+              autoComplete="email"
               required
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" 
-              placeholder="siswa@sekolah.id" 
+              placeholder="siswa@smancmbbs.sch.id"
             />
           </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1" htmlFor="password">Password</label>
-            <input 
+          <div className="space-y-1.5">
+            <label htmlFor="password" className="text-sm font-medium text-foreground">
+              Password
+            </label>
+            <Input
               id="password"
               name="password"
-              type="password" 
+              type="password"
+              autoComplete="new-password"
               required
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" 
-              placeholder="••••••••" 
+              placeholder="Buat password"
             />
           </div>
-          <button 
-            type="submit" 
-            disabled={isPending}
-            className="w-full bg-blue-600 text-white font-medium py-2 rounded-lg hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isPending ? 'Memproses...' : 'Sign Up'}
-          </button>
+
+          <Button type="submit" size="lg" className="w-full" disabled={isPending}>
+            {isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <UserPlus className="size-4" />
+            )}
+            {isPending ? 'Memproses...' : 'Daftar'}
+          </Button>
         </form>
-        
-        <p className="text-center text-sm text-slate-500 mt-6">
-          Sudah punya akun? <Link href="/login" className="text-blue-600 hover:underline">Login di sini</Link>
-        </p>
       </div>
-    </div>
+    </AuthShell>
   );
 }
