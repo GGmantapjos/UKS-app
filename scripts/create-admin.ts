@@ -1,13 +1,26 @@
+import { config } from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = 'https://rwrhhauqkrshshyaflad.supabase.co';
-const supabaseKey = '[REDACTED_SUPABASE_SERVICE_ROLE_KEY]';
+config({ path: '.env.local' });
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+if (!supabaseUrl || !supabaseKey) {
+  throw new Error(
+    'Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env.local before running this script.'
+  );
+}
 
 const supabase = createClient(supabaseUrl, supabaseKey);
 
 async function forceConfirmAdmin() {
-  const email = 'admin@sekolah.id';
-  const password = '[REDACTED_PASSWORD]';
+  const email = process.env.ADMIN_EMAIL;
+  const password = process.env.ADMIN_PASSWORD;
+
+  if (!email || !password) {
+    throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD in .env.local before running this script.');
+  }
 
   console.log(`🔍 Searching for user: ${email}...`);
 

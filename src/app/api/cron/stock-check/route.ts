@@ -2,11 +2,13 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { NextResponse, type NextRequest } from 'next/server';
 
 export async function GET(request: NextRequest) {
-  // Verify cron secret to prevent unauthorized/duplicate invocations
+  // Verify cron secret to prevent unauthorized/duplicate invocations.
+  // Missing secret must fail closed — an open cron endpoint lets anyone trigger
+  // notifications and admin-client work.
   const authHeader = request.headers.get('authorization');
   const cronSecret = process.env.CRON_SECRET;
 
-  if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

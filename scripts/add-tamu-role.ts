@@ -1,7 +1,16 @@
+﻿import { config } from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = 'https://rwrhhauqkrshshyaflad.supabase.co';
-const supabaseKey = '[REDACTED_SUPABASE_SERVICE_ROLE_KEY]';
+config({ path: '.env.local' });
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+if (!supabaseUrl || !supabaseKey) {
+  throw new Error(
+    'Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env.local before running this script.'
+  );
+}
 
 const supabase = createClient(supabaseUrl, supabaseKey);
 
@@ -11,8 +20,8 @@ async function addTamuRole() {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'apikey': supabaseKey,
-      'Authorization': `Bearer ${supabaseKey}`,
+      'apikey': supabaseKey!,
+      'Authorization': `Bearer ${supabaseKey!}`,
     },
   });
   
@@ -20,8 +29,8 @@ async function addTamuRole() {
   const sqlRes = await fetch(`${supabaseUrl}/rest/v1/`, {
     method: 'GET',
     headers: {
-      'apikey': supabaseKey,
-      'Authorization': `Bearer ${supabaseKey}`,
+      'apikey': supabaseKey!,
+      'Authorization': `Bearer ${supabaseKey!}`,
     },
   });
 
@@ -75,3 +84,4 @@ async function addTamuRole() {
 }
 
 addTamuRole();
+
