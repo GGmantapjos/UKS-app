@@ -38,7 +38,6 @@ export default function LoginPage() {
 
   return (
     <AuthShell
-      eyebrow="Masuk ke UKS"
       title="Selamat datang kembali"
       description="Masuk untuk mengelola layanan UKS SMAN CMBBS."
       footer={

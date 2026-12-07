@@ -42,3 +42,6 @@ next-env.d.ts
 
 .vercel
 .env*.local
+
+# original design source images (optimized copies live in public/images)
+/gambar/

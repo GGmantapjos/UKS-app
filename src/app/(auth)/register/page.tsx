@@ -14,7 +14,6 @@ export default function RegisterPage() {
 
   return (
     <AuthShell
-      eyebrow="Akun Baru"
       title="Buat akun siswa"
       description="Daftar untuk mengakses portal kesehatan siswa."
       footer={
